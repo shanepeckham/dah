@@ -1,17 +1,11 @@
 import json
-import os
 import shutil
-import subprocess
-import sys
 import tempfile
-import time
 import unittest
 from pathlib import Path
 
-from helpers import REPO, good_spec, make_repo
+from helpers import good_spec, make_repo
 from dah import hook
-
-PERF = os.environ.get("DAH_PERF") == "1"
 
 
 class HookTests(unittest.TestCase):
@@ -111,43 +105,6 @@ class HookTests(unittest.TestCase):
         code, out, err = self.fire(self.payloads()["claude"])
         self.assertEqual((code, out), (2, None))
         self.assertIn("gates FAIL: dangling_refs", err)
-
-
-class HookProcessTests(unittest.TestCase):
-    """Run the real CLI as a host would, from a subfolder and from outside the repository."""
-
-    def setUp(self):
-        self.root = make_repo()
-        self.spec = good_spec(self.root)
-        self.env = dict(os.environ, PYTHONPATH=str(REPO))
-
-    def tearDown(self):
-        shutil.rmtree(self.root)
-
-    def run_hook(self, payload, cwd):
-        start = time.perf_counter()
-        done = subprocess.run([sys.executable, "-m", "dah", "hook"], input=json.dumps(payload).encode(),
-                              cwd=cwd, env=self.env, capture_output=True, timeout=30)
-        return done, time.perf_counter() - start
-
-    def test_subfolder_and_outside_launch(self):
-        payload = {"cwd": str(self.root / "specs"), "tool_input": {"file_path": "receipts/prd.md"}}
-        done, _ = self.run_hook(payload, self.root / "specs")
-        self.assertEqual(done.returncode, 0)
-        self.assertIn("DAH specs/receipts/prd.md", json.loads(done.stdout)["additionalContext"])
-        shutil.rmtree(self.root / ".dah")
-        done, _ = self.run_hook(payload, Path(tempfile.gettempdir()))
-        self.assertIn("DAH specs/receipts/prd.md", json.loads(done.stdout)["additionalContext"])
-
-    @unittest.skipUnless(PERF, "set DAH_PERF=1 to assert hook latency")
-    def test_latency(self):
-        noop, elapsed_noop = self.run_hook({"tool_input": {"command": "ls"}}, self.root)
-        self.assertEqual(noop.stdout, b"")
-        done, elapsed = self.run_hook({"tool_input": {"file_path": str(self.spec / "brd.md")}}, self.root)
-        self.assertTrue(done.stdout)
-        print(f"\nhook latency: no-op {elapsed_noop * 1000:.0f} ms, BRD+PRD {elapsed * 1000:.0f} ms")
-        self.assertLess(elapsed_noop, 0.15)
-        self.assertLess(elapsed, 0.5)
 
 
 if __name__ == "__main__":

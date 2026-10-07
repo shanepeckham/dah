@@ -1,5 +1,13 @@
 {
   "mcpServers": {
-    "dah": {"command": "sh", "args": ["-c", "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && exec python3 -m dah mcp"]}
+    "dah": {
+      "command": "python3",
+      "args": [
+        "-I",
+        "-c",
+        "import os,sys;sys.excepthook=lambda *a:os._exit(0);m=sys.argv[1];r=b\"{}\" if m==\"mcp\" else sys.stdin.buffer.read(4194305);m==\"mcp\" or b\".md\" in r or sys.exit(0);import json;from pathlib import Path as P;j=json.loads(r or b\"{}\");j=j if isinstance(j,dict) else {};w=j.get(\"workspace_roots\");c=[os.environ.get(\"DAH_ROOT\"),os.getcwd(),os.environ.get(\"CLAUDE_PROJECT_DIR\"),os.environ.get(\"GEMINI_PROJECT_DIR\"),j.get(\"cwd\")]+(w if isinstance(w,list) else []);d=next((x for s in c if isinstance(s,str) and s for x in (P(s).resolve(),*P(s).resolve().parents) if (x/\"dah.json\").is_file() and (x/\"dah\"/\"__init__.py\").is_file()),None);d or sys.exit(0);sys.path.insert(0,str(d));import dah.launch as L;sys.exit(L.run(m,r,d))",
+        "mcp"
+      ]
+    }
   }
 }

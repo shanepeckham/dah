@@ -57,18 +57,6 @@ class RepoTests(unittest.TestCase):
             self.assertTrue((REPO / ref).is_file(), ref)
         self.assertEqual((REPO / "CLAUDE.md").read_text().strip(), "@AGENTS.md")
 
-    def test_host_configs_wire_hook_and_mcp(self):
-        hook_files = [".github/hooks/dah.json", ".claude/settings.json", ".codex/hooks.json",
-                      ".gemini/settings.json", ".cursor/hooks.json"]
-        mcp_files = [".mcp.json", ".cursor/mcp.json", ".vscode/mcp.json", ".gemini/settings.json"]
-        for rel in hook_files:
-            self.assertIn("python3 -m dah hook", json.dumps(json.loads((REPO / rel).read_text())), rel)
-        for rel in mcp_files:
-            self.assertIn("python3 -m dah mcp", json.dumps(json.loads((REPO / rel).read_text())), rel)
-        self.assertIn("[mcp_servers.dah]", (REPO / ".codex" / "config.toml").read_text())
-        gemini = json.loads((REPO / ".gemini" / "settings.json").read_text())
-        self.assertIn("AGENTS.md", gemini["context"]["fileName"])
-
 
 class TemplateTests(unittest.TestCase):
     def setUp(self):

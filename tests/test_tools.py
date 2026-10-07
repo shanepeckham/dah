@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import FIXTURES, good_spec, make_repo, run
+from helpers import FIXTURES, REPO, good_spec, make_repo, run
 from dah import budget, install, tools
 from dah.config import load_config
 from dah.spec import load_spec
@@ -212,6 +212,34 @@ class InstallTests(unittest.TestCase):
         self.assertEqual((self.target / ".mcp.json").read_text(), "{not json")
         self.assertTrue(any("invalid JSON" in a for a in actions))
         self.assertEqual((self.target / "CLAUDE.md").read_text(), "@AGENTS.md\n")
+
+    def test_upgrade_old_dah_entries_with_real_host_files(self):
+        old_hook = {"type": "command", "command": "cd x && python3 -m dah hook --host auto", "timeout": 15}
+        old_mcp = {"command": "sh", "args": ["-c", "cd x && exec python3 -m dah mcp"]}
+        team_hook = {"matcher": "Bash", "hooks": [{"type": "command", "command": "./audit.sh"}]}
+        self.write(".claude/settings.json", {"model": "x", "hooks": {"PostToolUse": [
+            team_hook, {"matcher": "Edit|Write|MultiEdit", "hooks": [old_hook]}]}})
+        self.write(".mcp.json", {"mcpServers": {"github": {"command": "gh"}, "dah": old_mcp}})
+        self.write(".vscode/mcp.json", {"servers": {"dah": dict(old_mcp, type="stdio")}})
+        self.write(".codex/config.toml", 'model = "gpt"\n\n[mcp_servers.dah]\ncommand = "sh"\n'
+                   'args = ["-c", "python3 -m dah mcp"]\n\n[other]\nx = 1\n')
+        install.install(self.target, source=REPO)
+        current = {rel: json.loads((REPO / rel).read_text()) for rel in (".claude/settings.json", ".mcp.json", ".vscode/mcp.json")}
+        claude = json.loads((self.target / ".claude/settings.json").read_text())
+        self.assertEqual(claude["model"], "x")
+        self.assertEqual(claude["hooks"]["PostToolUse"], [team_hook] + current[".claude/settings.json"]["hooks"]["PostToolUse"])
+        mcp = json.loads((self.target / ".mcp.json").read_text())
+        self.assertEqual(mcp["mcpServers"]["github"], {"command": "gh"})
+        self.assertEqual(mcp["mcpServers"]["dah"], current[".mcp.json"]["mcpServers"]["dah"])
+        vscode = json.loads((self.target / ".vscode/mcp.json").read_text())
+        self.assertEqual(vscode["servers"]["dah"], current[".vscode/mcp.json"]["servers"]["dah"])
+        toml = (self.target / ".codex/config.toml").read_text()
+        self.assertEqual(toml.count("[mcp_servers.dah]"), 1)
+        self.assertIn("dah.launch", toml)
+        self.assertIn('model = "gpt"', toml)
+        self.assertIn("[other]\nx = 1", toml)
+        again = install.install(self.target, source=REPO)
+        self.assertTrue(all(not a.startswith(("merge", "create")) for a in again), again)
 
     def test_unknown_host(self):
         with self.assertRaises(ValueError):

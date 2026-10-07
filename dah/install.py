@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -28,38 +29,52 @@ HOSTS: Dict[str, Dict[str, List[str]]] = {
     "cursor": {"merge": [".cursor/hooks.json", ".cursor/mcp.json"]},
 }
 GITIGNORE_LINES = [".dah/", "specs/**/.eval/", "__pycache__/"]
-MARKERS = ("dah hook", "dah mcp")
+MARKERS = ("dah hook", "dah mcp", "dah.launch")
+
+
+def _marked(value: Any) -> bool:
+    blob = json.dumps(value, sort_keys=True)
+    return any(marker in blob for marker in MARKERS)
 
 
 def merge_additive(dst: Dict[str, Any], src: Dict[str, Any], path: str = "") -> List[str]:
-    """Add keys and list entries from ``src`` that ``dst`` lacks; never remove or overwrite."""
+    """Add what ``dst`` lacks and upgrade DAH-marked entries; never touch unmarked team entries."""
     added: List[str] = []
     for key, value in src.items():
         here = f"{path}.{key}" if path else key
         if key not in dst:
             dst[key] = copy.deepcopy(value)
             added.append(here)
+        elif key == "dah" and isinstance(dst[key], dict) and _marked(dst[key]) and _marked(value):
+            if dst[key] != value:
+                dst[key] = copy.deepcopy(value)
+                added.append(here + " (upgraded)")
         elif isinstance(dst[key], dict) and isinstance(value, dict):
             added += merge_additive(dst[key], value, here)
         elif isinstance(dst[key], list) and isinstance(value, list):
             for entry in value:
-                if not _present(dst[key], entry):
+                if not _marked(entry):
+                    if entry not in dst[key]:
+                        dst[key].append(copy.deepcopy(entry))
+                        added.append(here + "[+]")
+                    continue
+                marked = [i for i, existing in enumerate(dst[key]) if _marked(existing)]
+                if not marked:
                     dst[key].append(copy.deepcopy(entry))
                     added.append(here + "[+]")
+                    continue
+                if dst[key][marked[0]] != entry:
+                    dst[key][marked[0]] = copy.deepcopy(entry)
+                    added.append(here + "[upgraded]")
+                for extra in reversed(marked[1:]):
+                    del dst[key][extra]
+                    added.append(here + "[deduplicated]")
         elif isinstance(dst[key], str) and isinstance(value, list):
             merged = [dst[key]] + [v for v in value if v != dst[key]]
             if len(merged) > 1:
                 dst[key] = merged
                 added.append(here)
     return added
-
-
-def _present(entries: List[Any], entry: Any) -> bool:
-    blob = json.dumps(entry, sort_keys=True)
-    for marker in MARKERS:
-        if marker in blob:
-            return any(marker in json.dumps(e, sort_keys=True) for e in entries)
-    return entry in entries
 
 
 class Installer:
@@ -135,7 +150,17 @@ class Installer:
             return
         text = dest.read_text(encoding="utf-8")
         if "[mcp_servers.dah]" in text:
-            self.note("keep", rel, "(already configured)")
+            block = re.compile(r"^\[mcp_servers\.dah\]\n.*?(?=^\[|\Z)", re.M | re.S)
+            current = block.search(text)
+            replacement = src_text.rstrip("\n") + "\n"
+            if current and text[current.end():].strip():
+                replacement += "\n"
+            updated = block.sub(lambda _m: replacement, text, count=1)
+            if updated == text:
+                self.note("keep", rel, "(already configured)")
+                return
+            self.note("merge", rel, "(upgraded [mcp_servers.dah])")
+            self.write(rel, updated)
             return
         self.note("merge", rel, "(+[mcp_servers.dah])")
         self.write(rel, text.rstrip("\n") + "\n\n" + src_text)

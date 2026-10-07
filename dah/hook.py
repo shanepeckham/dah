@@ -235,24 +235,36 @@ def run(raw: bytes, host: str, cwd: Path) -> Tuple[int, str, str]:
     return 0, json.dumps(emit(message, host, event)), ""
 
 
-def main(host: str = "auto") -> int:
-    """CLI entry point: never raises; failures are logged to ``.dah/hook.log`` when possible."""
+def _log(root: Optional[Path], error: Exception) -> None:
+    if root is None:
+        return
     try:
-        raw = sys.stdin.buffer.read(MAX_PAYLOAD + 1)
-        code, out, err = run(raw, host, Path.cwd())
+        log = root / ".dah" / "hook.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a", encoding="utf-8") as handle:
+            handle.write(f"{_dt.datetime.now().isoformat()} {type(error).__name__}: {error}\n")
+    except OSError:
+        pass
+
+
+def main_raw(raw: bytes, host: str = "auto", root_hint: Optional[Path] = None) -> int:
+    """Process an already-read payload; never raises. ``root_hint`` is the bootstrap's root."""
+    try:
+        code, out, err = run(raw, host, root_hint or Path.cwd())
     except Exception as error:  # noqa: BLE001 - a hook must never break the agent loop
-        root = find_root(Path.cwd())
-        if root is not None:
-            try:
-                log = root / ".dah" / "hook.log"
-                log.parent.mkdir(parents=True, exist_ok=True)
-                with log.open("a", encoding="utf-8") as handle:
-                    handle.write(f"{_dt.datetime.now().isoformat()} {type(error).__name__}: {error}\n")
-            except OSError:
-                pass
+        _log(root_hint or find_root(Path.cwd()), error)
         return 0
     if out:
         sys.stdout.write(out + "\n")
     if err:
         sys.stderr.write(err + "\n")
     return code
+
+
+def main(host: str = "auto") -> int:
+    """CLI entry point (``python3 -m dah hook``)."""
+    try:
+        raw = sys.stdin.buffer.read(MAX_PAYLOAD + 1)
+    except OSError:
+        return 0
+    return main_raw(raw, host)

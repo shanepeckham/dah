@@ -25,7 +25,7 @@ Reproduce with `python3 -m dah budget --compare ../hve-core`. Smaller context is
 | Always-on rules (540 tokens) | `AGENTS.md`, `CLAUDE.md` (imports it) |
 | Skills, loaded on demand | `.agents/skills/{design-thinking,inputs,brd,prd,req-review,rpi,ship}` |
 | Host agents | `.github/agents/*.agent.md` (Copilot), `.claude/agents/*.md` (Claude subagents) |
-| Toolkit (stdlib only) | `dah/`: `eval`, `trace`, `check`, `status`, `budget`, `new`, `next-id`, `judge-pack`, `approve`, `watch`, `install`, `hook`, `mcp` |
+| Toolkit (stdlib only) | `dah/`: `eval`, `trace`, `check`, `status`, `budget`, `new`, `next-id`, `judge-pack`, `approve`, `watch`, `install`, `hook`, `mcp`, `shims` |
 | Real-time wiring | hooks and MCP for Copilot, Claude Code, Codex, Gemini CLI, Cursor (see [docs/hosts.md](docs/hosts.md)) |
 | Worked example | [specs/example-field-manuals/](specs/example-field-manuals/) |
 
@@ -69,7 +69,7 @@ Details: [docs/workflow.md](docs/workflow.md). Metrics, formulas, and sources: [
 ## Validate
 
 ```bash
-python3 -m unittest discover -s tests          # 60+ tests, no network
+python3 -m unittest discover -s tests          # 68 tests, no network
 python3 -m dah check --strict && python3 -m dah budget
 ```
 

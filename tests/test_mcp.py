@@ -1,28 +1,30 @@
 import json
-import os
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 
-from helpers import REPO, good_spec, make_repo
+from helpers import REPO, clean_env, good_spec, make_repo
 
 
 class McpTests(unittest.TestCase):
+    """Sessions run through the committed `.mcp.json` launch in a disposable copy, without PYTHONPATH."""
+
     def setUp(self):
-        self.root = make_repo()
+        self.root = make_repo(package=True)
         good_spec(self.root)
+        server = json.loads((REPO / ".mcp.json").read_text())["mcpServers"]["dah"]
+        self.command = [server["command"], *server["args"]]
 
     def tearDown(self):
         shutil.rmtree(self.root)
 
     def session(self, messages, cwd=None, env_root=None):
-        env = dict(os.environ, PYTHONPATH=str(REPO))
+        env = clean_env()
         if env_root:
             env["DAH_ROOT"] = str(env_root)
         lines = "\n".join(m if isinstance(m, str) else json.dumps(m) for m in messages) + "\n"
-        done = subprocess.run([sys.executable, "-m", "dah", "mcp"], input=lines.encode(), cwd=cwd or self.root,
+        done = subprocess.run(self.command, input=lines.encode(), cwd=cwd or self.root,
                               env=env, capture_output=True, timeout=30)
         return [json.loads(line) for line in done.stdout.decode().splitlines()]
 

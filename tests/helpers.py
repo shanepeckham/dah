@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -12,10 +13,12 @@ REPO = Path(__file__).resolve().parents[1]
 FIXTURES = REPO / "tests" / "fixtures"
 
 
-def make_repo(files: Optional[Dict[str, str]] = None, git: bool = False) -> Path:
-    """Create a temp repository with ``dah.json`` and the given relative files."""
+def make_repo(files: Optional[Dict[str, str]] = None, git: bool = False, package: bool = False) -> Path:
+    """Create a temp repository with ``dah.json``, the given files, and optionally the ``dah`` package."""
     root = Path(tempfile.mkdtemp(prefix="dah-test-"))
     shutil.copy(REPO / "dah.json", root / "dah.json")
+    if package:
+        shutil.copytree(REPO / "dah", root / "dah", ignore=shutil.ignore_patterns("__pycache__"))
     for rel, text in (files or {}).items():
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -42,6 +45,12 @@ def good_spec(root: Path, slug: str = "receipts", docs=("inputs", "brd", "prd"))
         shutil.copy(FIXTURES / "good" / f"{kind}.md", target / f"{kind}.md")
     (target / "state.json").write_text(json.dumps({"slug": slug, "phase": "specify"}), encoding="utf-8")
     return target
+
+
+def clean_env() -> Dict[str, str]:
+    """Process environment without any variable that could locate the repository."""
+    drop = {"PYTHONPATH", "PYTHONHOME", "DAH_ROOT", "CLAUDE_PROJECT_DIR", "GEMINI_PROJECT_DIR"}
+    return {k: v for k, v in os.environ.items() if k not in drop}
 
 
 def fixture(name: str) -> str:

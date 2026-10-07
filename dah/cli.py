@@ -70,6 +70,9 @@ def create_parser() -> argparse.ArgumentParser:
     p.add_argument("--host", default="auto", choices=["auto", "claude", "copilot", "vscode", "codex", "gemini", "cursor"])
 
     sub.add_parser("mcp", help="stdio MCP server")
+
+    p = sub.add_parser("shims", help="check or regenerate host launch files (harness source repository only)")
+    p.add_argument("--write", action="store_true", help="regenerate host files from dah/launch.py")
     return parser
 
 
@@ -110,6 +113,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.command == "mcp":
         from dah import mcp
         return mcp.main()
+    if args.command == "shims":
+        from dah import launch
+        root = find_root(Path.cwd())
+        if root is None or not launch.is_harness_source(root):
+            print("dah: shims runs only in the harness source repository; update installed repositories "
+                  "with `python3 -m dah install <repo>` from a harness checkout", file=sys.stderr)
+            return EXIT_ERROR
+        if args.write:
+            print("\n".join("wrote " + rel for rel in launch.write(root)))
+            return EXIT_SUCCESS
+        changed = launch.drift(root)
+        print("\n".join("drift " + rel for rel in changed) or "host files match dah/launch.py")
+        return EXIT_FAILURE if changed else EXIT_SUCCESS
     if args.command == "install":
         from dah import install
         hosts = None if args.hosts == "all" else [h.strip() for h in args.hosts.split(",") if h.strip()]
