@@ -1,0 +1,16 @@
+{
+  "context": {"fileName": ["AGENTS.md", "GEMINI.md"]},
+  "hooks": {
+    "AfterTool": [
+      {
+        "matcher": "write_file|replace",
+        "hooks": [
+          {"type": "command", "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && python3 -m dah hook --host gemini", "timeout": 15000}
+        ]
+      }
+    ]
+  },
+  "mcpServers": {
+    "dah": {"command": "sh", "args": ["-c", "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && exec python3 -m dah mcp"]}
+  }
+}

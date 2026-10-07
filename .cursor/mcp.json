@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "dah": {"type": "stdio", "command": "sh", "args": ["-c", "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && exec python3 -m dah mcp"]}
+  }
+}

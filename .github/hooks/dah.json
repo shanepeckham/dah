@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "postToolUse": [
+      {
+        "type": "command",
+        "bash": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && python3 -m dah hook --host auto",
+        "powershell": "Set-Location (git rev-parse --show-toplevel); py -3 -m dah hook --host auto",
+        "timeoutSec": 15
+      }
+    ]
+  }
+}

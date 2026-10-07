@@ -1,0 +1,15 @@
+{
+  "slug": "example-field-manuals",
+  "title": "Field manuals",
+  "example": true,
+  "phase": "review",
+  "mode": "manual",
+  "owner": "Field operations lead",
+  "created": "2026-08-18",
+  "updated": "2026-09-12",
+  "next": "Iterate on RV-001 through the quick lane",
+  "decisions": ["DEC-001 business targets agreed", "DEC-002 product targets agreed"],
+  "blockers": [],
+  "follow_ups": ["RV-001 first-page render", "RV-002 cache sync backoff"],
+  "dt": {"method": 3, "space": "problem", "updated": "2026-08-25"}
+}
