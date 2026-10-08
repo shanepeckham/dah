@@ -35,7 +35,7 @@ Upstream families: BO, BR, CON cite IN; FR, NFR cite BR, BO, CON, or IN; US cite
 | atomicity | 1 − share of items with 2+ normative modals, "and/or", semicolons, 3+ sentences, or 2+ "then" | 6 / 4 | ISO/IEC/IEEE 29148 "singular" |
 | modality | BRD: BR uses must, shall, will, or needs to. PRD: FR matches "[condition,] the &lt;system&gt; shall &lt;response&gt;"; US matches "As a &lt;role&gt;, I want &lt;goal&gt;, so that &lt;benefit&gt;" (0.8 without the benefit) | 4 / 3 | EARS (Mavin et al.); Quality User Story framework |
 | alignment (BRD) | BR items citing a BO ÷ BR items | 5 / - | objective traceability |
-| smart | per BO (BRD) or SM (PRD): specific, measurable, relevant, time-bound, plus a measurement method for SM; mean pass rate | 10 / 10 | SMART objectives |
+| smart | per BO (BRD) or SM (PRD): specific, measurable (a target value; a baseline after "from" or "currently" does not count), relevant, time-bound (a deadline such as a date, quarter, fiscal year, or "within N months"; a frequency such as "weekly" does not count, and "within N days" beside a dated deadline is the target), plus a measurement method for SM; mean pass rate | 10 / 10 | SMART objectives |
 | ac_coverage (PRD) | FR and US with at least one AC ÷ FR and US | - / 10 | requirement-to-test linkage (NASA SATC) |
 | ac_form (PRD) | 1.0 Given/When/Then; 0.85 When/Then; 0.5 Then only | - / 7 | Gherkin keywords |
 | nfr_quantified (PRD) | 0.6 for a threshold (number with unit or comparator) + 0.4 for a verification method | - / 8 | measurable quality attributes |
@@ -67,6 +67,7 @@ Upstream families: BO, BR, CON cite IN; FR, NFR cite BR, BO, CON, or IN; US cite
 | duplicate_ids | every status | an ID is defined twice anywhere in the spec |
 | dangling_refs | every status | a document references an ID that does not exist |
 | core_items | every status | inputs has no IN, BRD no BR, PRD no FR or US |
+| targets | every status; `dah check` reports it as a warning in draft and an error at review and approved | a BO (BRD) or SM (PRD) lacks a target value or a deadline |
 | placeholders | review, approved | any placeholder remains |
 | numbers | review, approved | any numeric claim is not grounded |
 | approval | approved | `approved_by` or `approved_sha` is missing, or the body changed after approval |

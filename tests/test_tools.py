@@ -115,6 +115,9 @@ class CheckAndStatusTests(unittest.TestCase):
         poor.mkdir()
         shutil.copy(FIXTURES / "poor" / "inputs.md", poor / "inputs.md")
         text = (FIXTURES / "poor" / "brd.md").read_text().replace("status: draft", "status: review")
+        text = text.replace("- BO-001: Improve user satisfaction significantly.",
+                            "- BO-001 (DEC-001): Raise user satisfaction from 60% to 75% by 2027-03-31.")
+        text += "\n## Decisions\n\n- DEC-001: Satisfaction baseline of 60% and target of 75% agreed by Product lead Sam Ito on 2026-09-01.\n"
         (poor / "brd.md").write_text(text, encoding="utf-8")
         ok, _ = tools.check(self.root, self.config, strict=False)
         strict_ok, text = tools.check(self.root, self.config, strict=True)
@@ -131,6 +134,22 @@ class CheckAndStatusTests(unittest.TestCase):
             ok, text = tools.check(self.root, self.config, strict=strict)
             self.assertTrue(ok, text)
             self.assertIn(f"- receipts plan.md: {limit + 1} words > budget {limit}", text.split("Warnings:")[1])
+
+    def test_targets_gate_warns_in_draft_and_fails_at_review(self):
+        (self.spec_path / "prd.md").unlink()
+        brd = self.spec_path / "brd.md"
+        old = "- BO-001 (IN-003, DEC-001): Cut claims rejected for missing or unreadable receipts from 18% to 5% by 2027-03-31."
+        text = brd.read_text()
+        self.assertIn(old, text)
+        text = text.replace(old, "- BO-001 (IN-003, Q-001): Cut claims rejected for missing or unreadable receipts from 18% to a target set by Q-001.")
+        brd.write_text(text.replace("status: review", "status: draft"), encoding="utf-8")
+        ok, report_text = tools.check(self.root, self.config)
+        self.assertTrue(ok, report_text)
+        self.assertIn("brd.md: gate targets (BO-001 no target, no deadline) at status draft", report_text.split("Warnings:")[1])
+        brd.write_text(brd.read_text().replace("status: draft", "status: review"), encoding="utf-8")
+        ok, report_text = tools.check(self.root, self.config)
+        self.assertFalse(ok)
+        self.assertIn("gate targets (BO-001 no target, no deadline)", report_text.split("Errors:")[1])
 
     def test_trace_gaps_block_from_plan_phase(self):
         (self.spec_path / "plan.md").write_text("- [ ] T-001: Untraced.\n", encoding="utf-8")

@@ -47,7 +47,7 @@ Then work with your agent: "DAH DT Coach, help me scope field-app", "DAH BRD Bui
 ```text
 DAH specs/field-app/brd.md 78/100 needs-work Δ+6 · gates ok
 structure 100 · grounding 71 · clarity 80 · objectives 72 · concision 95
-fix: [1] citation_coverage: BR-003 citations do not support it (IN-002) · [2] smart: BO-002 not time-bound
+fix: [1] citation_coverage: BR-003 citations do not support it (IN-002) · [2] ambiguity: BR-004 vague: user-friendly
 ```
 
 ## Workflow
@@ -69,7 +69,7 @@ Details: [docs/workflow.md](docs/workflow.md). Metrics, formulas, and sources: [
 ## Validate
 
 ```bash
-python3 -m unittest discover -s tests          # 72 tests, no network
+python3 -m unittest discover -s tests          # 76 tests, no network
 python3 -m dah check --strict && python3 -m dah budget
 ```
 

@@ -55,6 +55,77 @@ class AdversarialTests(unittest.TestCase):
         self.assertLess(result.score, 85)
 
 
+BASELINE_ONLY = (
+    ("- BO-001 (IN-003, DEC-001): Cut claims rejected for missing or unreadable receipts from 18% to 5% by 2027-03-31.",
+     "- BO-001 (IN-003, Q-001): Cut claims rejected for missing or unreadable receipts from 18% to the target and date set by Q-001."),
+    ("- BO-002 (IN-002, DEC-001): Cut weekly expense filing time per rep from 45 minutes to 15 minutes by 2027-03-31.",
+     "- BO-002 (IN-002, Q-002): Cut weekly expense filing time per rep from 45 minutes to the target and date set by Q-002."),
+    ("- Q-001 (IN-007): Does Finance need automatic matching of card transactions to receipts?",
+     "- Q-001 (IN-003, BO-001): What target and date should BO-001 set? Owner: Finance operations.\n"
+     "- Q-002 (IN-002, BO-002): What target and date should BO-002 set? Owner: Field sales reps.\n"
+     "- Q-003 (IN-007): Does Finance need automatic matching of card transactions to receipts?"),
+)
+
+
+class TargetsTests(unittest.TestCase):
+    def setUp(self):
+        self.root = make_repo()
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def _rewrite(self, path, pairs):
+        text = path.read_text()
+        for old, new in pairs:
+            self.assertIn(old, text)
+            text = text.replace(old, new)
+        path.write_text(text, encoding="utf-8")
+        return evaluate_path(path)
+
+    def test_objectives_without_target_or_deadline_block(self):
+        result = self._rewrite(good_spec(self.root, "targets", ("inputs", "brd")) / "brd.md", BASELINE_ONLY)
+        failed = [g for g in result.gates if not g.passed]
+        self.assertEqual([g.name for g in failed], ["targets"])
+        self.assertIn("BO-001 no target, no deadline", failed[0].detail)
+        self.assertIn("BO-002 no target, no deadline", failed[0].detail)
+        self.assertEqual(result.band, "blocked")
+        self.assertTrue(result.fixes[0].startswith("gate targets"))
+        smart = " ".join(result.metrics["smart"].findings)
+        self.assertIn("BO-001 not measurable, time-bound", smart)
+        self.assertIn("BO-002 not measurable, time-bound", smart)
+
+    def test_success_metric_frequency_is_not_a_deadline(self):
+        pairs = [("15 minutes by 2027-03-31, measured by a monthly rep survey.", "15 minutes, measured by a monthly rep survey.")]
+        result = self._rewrite(good_spec(self.root, "cadence") / "prd.md", pairs)
+        failed = [g for g in result.gates if not g.passed]
+        self.assertEqual([g.name for g in failed], ["targets"])
+        self.assertEqual(failed[0].detail, "SM-002 no deadline")
+
+    def test_target_and_deadline_rules(self):
+        from dah import metrics
+        passing = [
+            "Cut claims rejected from 18% to 5% by 2027-03-31",
+            "Reach 90% adoption by 2027-06-30",
+            "Cut resolution time from 5 days to within 2 days by the end of Q2 2027",
+            "Grow orders from 1500 to 2000 per month by FY2027",
+            "Cut cost per claim from $25 to $15 by 31 March 2027",
+            "Raise uptime to 99.9% by March 2027",
+            "Process refunds within 3 days by Q3 2027",
+        ]
+        failing = {
+            "Decrease claims rejected from 18% to 5%.": ["deadline"],
+            "Cut claims from the current 18% by 2027-03-31": ["target"],
+            "Cut claims rejected (currently 18%) by 2027-03-31": ["target"],
+            "Cut cost from $25 by 31 March 2027": ["target"],
+            "Cut weekly filing time from 45 minutes to 15 minutes": ["deadline"],
+            "Onboard customers within 5 days": ["target"],
+        }
+        for text in passing:
+            self.assertEqual(metrics.objective_gaps(text), [], text)
+        for text, gaps in failing.items():
+            self.assertEqual(metrics.objective_gaps(text), gaps, text)
+
+
 class GateTests(unittest.TestCase):
     def setUp(self):
         self.root = make_repo()

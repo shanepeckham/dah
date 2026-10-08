@@ -141,7 +141,12 @@ def check(root: Path, config: Dict, strict: bool = False) -> Tuple[bool, str]:
             failed = [g for g in res.gates if not g.passed]
             lines.append(f"| {spec.slug} | {kind} | {res.score} | {res.band} | {res.status} | "
                          + ("ok" if not failed else ", ".join(g.name for g in failed)) + " |")
-            errors += [f"{res.rel_path()}: gate {g.name} ({g.detail})" for g in failed]
+            for gate in failed:
+                message = f"{res.rel_path()}: gate {gate.name} ({gate.detail})"
+                if gate.name == "targets" and res.status not in ("review", "approved"):
+                    warnings.append(f"{message} at status {res.status}")
+                else:
+                    errors.append(message)
             if strict and res.status in ("review", "approved") and res.score < config["bands"]["ready"]:
                 errors.append(f"{res.rel_path()}: score {res.score} < {config['bands']['ready']} at status {res.status}")
         for kind, doc in spec.docs.items():

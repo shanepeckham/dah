@@ -27,12 +27,26 @@ STORY_RE = re.compile(r"^as an?\s+[^,]+,\s*i\s+(?:want|need|can|would like)\s+.+
 SO_THAT_RE = re.compile(r"\bso that\b", re.I)
 CONFIDENCE_RE = re.compile(r"\[(validated|assumed|unknown)\]", re.I)
 LEADING_CITATION_RE = re.compile(r"^\s*\([^)]*\)\s*[:.\u2013\u2014-]?\s*")
-TIME_RE = re.compile(
-    r"\b20\d\d-\d\d(?:-\d\d)?\b|\b(?:Q[1-4]|H[12])\b|\bFY\s?\d{2,4}\b|\b20\d\d\b"
-    r"|\b(?:jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b|\bmay\s+\d"
-    r"|\bby (?:the )?end of\b|\bwithin \d+\s*(?:days?|weeks?|months?|quarters?|years?)\b"
-    r"|\b(?:per|each|every) (?:day|week|month|quarter|year|sprint|release)\b"
-    r"|\b(?:daily|weekly|monthly|quarterly|annually)\b",
+_MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
+          r"|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
+DEADLINE_RE = re.compile(
+    r"\b20\d\d-\d\d(?:-\d\d)?\b"
+    r"|\b(?:Q[1-4]|H[12])\b(?:\s?(?:FY\s?)?(?:20)?\d\d\b)?"
+    r"|\bFY\s?(?:20)?\d\d\b"
+    rf"|\b\d{{1,2}}(?:st|nd|rd|th)?\s+{_MONTH}\.?,?\s+20\d\d\b"
+    rf"|\b{_MONTH}\.?\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+20\d\d\b"
+    rf"|\b{_MONTH}\.?\s+20\d\d\b"
+    r"|\b(?:by|in|before|until|during|end of)\s+(?:(?:early|mid|late)[\s-]+)?20\d\d\b"
+    rf"|\bby (?:the )?end of\b|\bend of (?:the )?(?:{_MONTH}\b|year|quarter|half)"
+    r"|(?<!\bto )\bwithin \d+(?:[.,]\d+)?\s*(?:days?|weeks?|months?|quarters?|years?)\b",
+    re.I,
+)
+OBJECTIVE_FAMILY = {"brd": "BO", "prd": "SM"}
+BASELINE_RE = re.compile(
+    r"\bfrom\s+(?:(?:the|a|an|today's|current|present|existing|about|around|approximately|roughly|nearly)\s+)*"
+    r"[$\u20ac\u00a3]?\s?\d+(?:[.,]\d+)*\s?(?:%|percent\b|[a-z]+\b)?"
+    r"|\b(?:currently|today|now|baseline:?|at present)\s+(?:(?:is|at|of|about|around|approximately)\s+)*"
+    r"[$\u20ac\u00a3]?\s?\d+(?:[.,]\d+)*\s?%?",
     re.I,
 )
 METHOD_RE = re.compile(
@@ -401,8 +415,24 @@ def m_alignment(ctx: Context) -> Metric:
     return Metric("alignment", 1 - len(unaligned) / len(items), findings)
 
 
+def objective_gaps(text: str) -> List[str]:
+    """Return what an objective or success metric lacks: ``target`` (a value beyond the baseline) and ``deadline``."""
+    found = list(DEADLINE_RE.finditer(text))
+    dated = [m for m in found if not m.group(0).lower().startswith("within")]
+    rest = text
+    # With a dated deadline, a "within N days" duration is the target rather than the deadline.
+    for match in reversed(dated or found):
+        rest = rest[:match.start()] + " " + rest[match.end():]
+    gaps = []
+    if not lx.numbers(BASELINE_RE.sub(" ", rest)):
+        gaps.append("target")
+    if not found:
+        gaps.append("deadline")
+    return gaps
+
+
 def m_smart(ctx: Context) -> Metric:
-    family = "BO" if ctx.kind == "brd" else "SM"
+    family = OBJECTIVE_FAMILY.get(ctx.kind, "SM")
     items = ctx.doc.items_of(family)
     if not items:
         return Metric("smart", 0.0, [f"no {family} items"])
@@ -410,11 +440,12 @@ def m_smart(ctx: Context) -> Metric:
     for item in items:
         text = _statement(item.text)
         vague = [h for h in lx.weak_terms(text, ctx.lexicon)]
+        gaps = objective_gaps(text)
         checks = {
             "specific": len(lx.content_stems(text)) >= 4 and not vague,
-            "measurable": bool(lx.numbers(text)),
+            "measurable": "target" not in gaps,
             "relevant": bool(ctx.target_refs(item)),
-            "time-bound": bool(TIME_RE.search(text)),
+            "time-bound": "deadline" not in gaps,
         }
         if family == "SM":
             checks["method"] = bool(METHOD_RE.search(text))
@@ -625,6 +656,14 @@ def gates(ctx: Context) -> List[Gate]:
     ]
     if core:
         result.append(Gate("core_items", bool(doc.items_of(*core)), "no " + "/".join(core) + " items"))
+    family = OBJECTIVE_FAMILY.get(ctx.kind)
+    if family:
+        lacking = []
+        for item in doc.items_of(family):
+            gaps = objective_gaps(_statement(item.text))
+            if gaps:
+                lacking.append(f"{item.id} " + ", ".join(f"no {gap}" for gap in gaps))
+        result.append(Gate("targets", not lacking, "; ".join(lacking)))
     if status in ("review", "approved"):
         hits = placeholder_hits(doc)
         result.append(Gate("placeholders", not hits, f"{len(hits)} at status {status}"))
