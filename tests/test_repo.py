@@ -5,13 +5,16 @@ import shutil
 import unittest
 
 from helpers import REPO, make_repo
-from dah import budget, mdparse
+from dah import budget, install, mdparse, tools
 from dah.config import DEFAULTS, load_config
 from dah.score import evaluate_path
 from dah.tools import new_spec
 
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-DERIVED = {"rpi", "design-thinking", "inputs", "brd", "prd"}
+LENGTH_CAP_RE = re.compile(
+    r"\b(?:at most|up to|under|within|no more than)\s+\d[\d,]*\s+(?:lines?|words?|sentences?|bullets?|rows?)\b"
+    r"|\b\d+\s*-\s*\d+\s+(?:lines|words|sentences|bullets|rows)\b", re.IGNORECASE)
+DERIVED = {"dah-rpi", "dah-design-thinking", "dah-inputs", "dah-brd", "dah-prd"}
 
 
 def frontmatter(path):
@@ -25,10 +28,14 @@ class RepoTests(unittest.TestCase):
 
     def test_budgets(self):
         self.assertEqual(budget.measure(REPO, load_config(REPO)).violations, [])
+        paths = [path for files in budget.PHASES.values() for path in files]
+        paths += [mine for mine, _ in budget.TEMPLATES.values()] + list(tools.TEMPLATES.values()) + install.CORE_COPIES
+        paths += [path for host in install.HOSTS.values() for paths_ in host.values() for path in paths_]
+        self.assertEqual([path for path in paths if not (REPO / path).is_file()], [])
 
     def test_skills_follow_agent_skills_spec_and_license_allocation(self):
         skills = sorted((REPO / ".agents" / "skills").iterdir())
-        self.assertEqual({p.name for p in skills}, DERIVED | {"req-review", "ship"})
+        self.assertEqual({p.name for p in skills}, DERIVED | {"dah-req-review", "dah-ship"})
         notice = (REPO / "NOTICE.md").read_text()
         for skill in skills:
             meta = frontmatter(skill / "SKILL.md")
@@ -50,6 +57,25 @@ class RepoTests(unittest.TestCase):
             self.assertTrue(meta.get("name") and meta.get("description"), agent.name)
             for ref in re.findall(r"`(\.agents/skills/[\w./-]+)`", agent.read_text()):
                 self.assertTrue((REPO / ref).is_file(), f"{agent.name}: {ref}")
+
+    def test_skills_state_goal_and_done_and_stop(self):
+        for skill in (REPO / ".agents" / "skills").iterdir():
+            text = (skill / "SKILL.md").read_text()
+            self.assertRegex(text, r"(?m)(?:^|\. )Goal: ", skill.name)
+            self.assertIn("\n## Done and stop\n", text, skill.name)
+
+    def test_agent_artifacts_have_no_unsourced_length_caps(self):
+        files = [REPO / "AGENTS.md"] + sorted((REPO / ".agents" / "skills").rglob("*.md"))
+        files += sorted((REPO / ".github" / "agents").glob("*.agent.md")) + sorted((REPO / ".claude" / "agents").glob("*.md"))
+        hits = [f"{path.relative_to(REPO)}: {m.group(0)}" for path in files for m in LENGTH_CAP_RE.finditer(path.read_text())]
+        self.assertEqual(hits, [])
+
+    def test_handoffs_target_existing_agents(self):
+        agents = list((REPO / ".github" / "agents").glob("*.agent.md"))
+        names = {frontmatter(agent)["name"] for agent in agents}
+        targets = [t for agent in agents for t in re.findall(r"(?m)^\s+agent:\s*(.+?)\s*$", agent.read_text())]
+        self.assertTrue(targets)
+        self.assertEqual([t for t in targets if t not in names], [])
 
     def test_agents_md_skill_index_and_claude_import(self):
         text = (REPO / "AGENTS.md").read_text()
@@ -81,7 +107,7 @@ class TemplateTests(unittest.TestCase):
 
     def test_rpi_templates_parse(self):
         for name in ("research.md", "plan.md", "review.md"):
-            path = REPO / ".agents" / "skills" / "rpi" / "assets" / name
+            path = REPO / ".agents" / "skills" / "dah-rpi" / "assets" / name
             meta = frontmatter(path)
             self.assertEqual(meta["doc"], name[:-3])
 

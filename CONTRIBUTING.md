@@ -1,6 +1,6 @@
 # Contributing
 
-1. Keep it small. `python3 -m dah budget` must pass: always-on ≤ 900 tokens, agent ≤ 250, SKILL ≤ 1,500, reference ≤ 1,200, template ≤ 600, phase load ≤ 4,500.
+1. Keep it small. `python3 -m dah budget` must pass the `token_budgets` in `dah.json`. Agent artifacts state no length or count limit without its source; document budgets live in `dah.json` and the tools report them.
 2. Standard library only, Python 3.9+. No third-party dependencies.
 3. Tests: `python3 -m unittest discover -s tests`. Add a test with every behavior change.
 4. IDs are `PREFIX-###`, unique per spec, never renumbered or reused. Get the next one with `python3 -m dah next-id <slug> <PREFIX>`.

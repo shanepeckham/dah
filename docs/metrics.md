@@ -73,7 +73,7 @@ Upstream families: BO, BR, CON cite IN; FR, NFR cite BR, BO, CON, or IN; US cite
 
 ## Optional LLM judge
 
-`dah judge-pack <file>` prints a rubric (grounded, necessary, unambiguous, feasible, consistent, complete, concise; 1-5 each), the JSON contract, the document, and its upstream items, bound to the body hash `doc_sha`. The req-review skill writes the result to `.eval/<kind>.judge.json`; `dah eval` reports it as fresh or stale. Its weight is 0 by default (`judge.weight` in `dah.json`) because LLM judges show verbosity and self-enhancement bias.
+`dah judge-pack <file>` prints a rubric (grounded, necessary, unambiguous, feasible, consistent, complete, concise; 1-5 each), the JSON contract, the document, and its upstream items, bound to the body hash `doc_sha`. The `dah-req-review` judge writes the result to `.eval/<kind>.judge.json`; `dah eval` reports it as fresh or stale. Its weight is 0 by default (`judge.weight` in `dah.json`) because LLM judges show verbosity and self-enhancement bias.
 
 ## Limits
 

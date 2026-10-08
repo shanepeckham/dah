@@ -109,9 +109,13 @@ def trace(spec: Spec, root: Path) -> TraceResult:
                     planned.update(cited.refs)
         wanted = spec.items_of("FR", "US", "NFR")
         result.coverage["FR/US/NFR planned"] = (sum(1 for w in wanted if w.id in planned), len(wanted))
-        unplanned = [w.id for w in wanted if w.id not in planned]
+        deferred = {ref.id for ref in docs["plan"].prose_refs if ref.section.strip().lower() == "deferred"}
+        unplanned = [w.id for w in wanted if w.id not in planned and w.id not in deferred]
         if unplanned:
             result.warnings.append("not planned: " + ", ".join(unplanned[:10]))
+        later = [w.id for w in wanted if w.id not in planned and w.id in deferred]
+        if later:
+            result.warnings.append("deferred: " + ", ".join(later[:10]))
 
     commits = git_trailers(root)
     if commits is None:

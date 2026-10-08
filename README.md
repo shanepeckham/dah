@@ -8,13 +8,13 @@ Built for teams: everything lives in git, hooks score edits as they happen, and 
 
 | Load per session (tokens, ceil(chars/4)) | This harness | microsoft/hve-core | Smaller by |
 |---|---|---|---|
-| RPI research | 1,767 | 32,318 | 18.3x |
-| RPI plan | 1,756 | 30,670 | 17.5x |
-| RPI implement | 1,616 | 19,304 | 11.9x |
-| RPI review | 1,673 | 22,648 | 13.5x |
-| Design Thinking session | 1,981 | 14,102 | 7.1x |
-| BRD / PRD session | 1,351 / 1,323 | 20,096 / 23,499 | 14.9x / 17.8x |
-| BRD / PRD template | 268 / 309 | 3,276 / 3,122 | 12.2x / 10.1x |
+| RPI research | 1,888 | 32,318 | 17.1x |
+| RPI plan | 1,912 | 30,670 | 16.0x |
+| RPI implement | 1,715 | 19,304 | 11.3x |
+| RPI review | 1,840 | 22,648 | 12.3x |
+| Design Thinking session | 2,163 | 14,102 | 6.5x |
+| BRD / PRD session | 1,422 / 1,441 | 20,096 / 23,499 | 14.1x / 16.3x |
+| BRD / PRD template | 264 / 276 | 3,276 / 3,122 | 12.4x / 11.3x |
 
 Reproduce with `python3 -m dah budget --compare ../hve-core`. Smaller context is not only cheaper: a 2026 study found that verbose repository context files raise agent cost by over 20% without improving task success ([Gloaguen et al.](https://arxiv.org/abs/2602.11988)).
 
@@ -22,8 +22,8 @@ Reproduce with `python3 -m dah budget --compare ../hve-core`. Smaller context is
 
 | Part | Files |
 |---|---|
-| Always-on rules (540 tokens) | `AGENTS.md`, `CLAUDE.md` (imports it) |
-| Skills, loaded on demand | `.agents/skills/{design-thinking,inputs,brd,prd,req-review,rpi,ship}` |
+| Always-on rules (664 tokens) | `AGENTS.md`, `CLAUDE.md` (imports it) |
+| Skills, loaded on demand | `.agents/skills/dah-{design-thinking,inputs,brd,prd,req-review,rpi,ship}` |
 | Host agents | `.github/agents/*.agent.md` (Copilot), `.claude/agents/*.md` (Claude subagents) |
 | Toolkit (stdlib only) | `dah/`: `eval`, `trace`, `check`, `status`, `budget`, `new`, `next-id`, `judge-pack`, `approve`, `watch`, `install`, `hook`, `mcp`, `shims` |
 | Real-time wiring | hooks and MCP for Copilot, Claude Code, Codex, Gemini CLI, Cursor (see [docs/hosts.md](docs/hosts.md)) |
@@ -42,7 +42,7 @@ python3 -m dah trace field-app --matrix        # generated trace matrix
 python3 -m dah check --strict                  # the CI gate
 ```
 
-Then work with your agent: "DT Coach, help me scope field-app", "BRD Builder, draft the BRD", "PRD Builder, draft the PRD", "RPI, plan and build it". After every edit to `inputs.md`, `brd.md`, or `prd.md` the hook feeds back a scorecard:
+Then work with your agent: "DAH DT Coach, help me scope field-app", "DAH BRD Builder, draft the BRD", "DAH PRD Builder, draft the PRD", "DAH RPI, plan and build it". After every edit to `inputs.md`, `brd.md`, or `prd.md` the hook feeds back a scorecard:
 
 ```text
 DAH specs/field-app/brd.md 78/100 needs-work Δ+6 · gates ok
@@ -69,7 +69,7 @@ Details: [docs/workflow.md](docs/workflow.md). Metrics, formulas, and sources: [
 ## Validate
 
 ```bash
-python3 -m unittest discover -s tests          # 68 tests, no network
+python3 -m unittest discover -s tests          # 72 tests, no network
 python3 -m dah check --strict && python3 -m dah budget
 ```
 

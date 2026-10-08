@@ -7,13 +7,13 @@ Each initiative lives in `specs/<slug>/` and is committed with the code:
 | File | Owner skill | IDs |
 |---|---|---|
 | `state.json` | all | phase, mode, next, decisions, blockers, follow_ups, dt |
-| `sources/`, `dt/` | inputs, design-thinking | raw notes, rough DT artifacts |
-| `inputs.md` | inputs | `SRC`, `IN` |
-| `brd.md` | brd | `BO`, `BR`, `CON`, `ASM` |
-| `prd.md` | prd | `FR`, `US`, `NFR`, `AC`, `SM` |
-| `research.md`, `plan.md`, `log.md`, `review.md` | rpi | `F`, `T`, `RV` |
+| `sources/`, `dt/` | dah-inputs, dah-design-thinking | raw notes, rough DT artifacts |
+| `inputs.md` | dah-inputs | `SRC`, `IN` |
+| `brd.md` | dah-brd | `BO`, `BR`, `CON`, `ASM` |
+| `prd.md` | dah-prd | `FR`, `US`, `NFR`, `AC`, `SM` |
+| `research.md`, `plan.md`, `log.md`, `review.md` | dah-rpi | `F`, `T`, `RV` |
 | any document | | `RSK`, `Q`, `DEC` |
-| `.eval/` (git-ignored) | hook, req-review | scores, history, judge results |
+| `.eval/` (git-ignored) | hook, dah-req-review | scores, history, judge results |
 
 Phases in `state.json`: `discover` → `define` → `specify` → `research` → `plan` → `implement` → `review` → `done`.
 
@@ -29,14 +29,14 @@ Phases in `state.json`: `discover` → `define` → `specify` → `research` →
 - `manual` (default): the agent finishes a phase, summarizes, and waits.
 - `auto`: the agent continues through review and ranked follow-ups; it stops for blockers, failed gates, destructive or external actions, and human approval.
 - `plan-only`: research and plan, then stop for the team.
-- Quick lane: a one-sentence change with no new requirement skips specs but still needs a test and review.
+- Quick lane: a one-sentence change with no new requirement skips research and plan. Outside a spec it needs no spec; inside one (such as a review follow-up) it adds one task to `plan.md` and goes straight to implementation. It still needs a test and a reviewed commit.
 
 ## Team flow
 
 1. Branch per spec or task (`<slug>/<topic>`).
 2. Agents draft; hooks score each edit; `python3 -m dah watch` shows scores live for humans editing by hand.
-3. Set `status: review` and open a pull request using the template. CI runs `dah check`: duplicate IDs and dangling references fail on every status, so parallel branches that both add `FR-007` collide in CI rather than silently.
-4. Approval is authenticated by human pull-request review. After approval a human runs `python3 -m dah approve specs/<slug>/brd.md --by "<name>"`, which records `approved_by` and `approved_sha` (the body hash). Editing an approved document fails the `approval` gate until it is re-approved. Agents never approve.
+3. Set `status: review` and open a pull request using the template. CI runs `dah check`: duplicate IDs and dangling references fail on every status, so parallel branches that both add `FR-007` collide in CI rather than silently. Research, plan, and review documents over their `word_budgets` are reported as warnings.
+4. Approval is authenticated by human pull-request review. After approval a human runs `python3 -m dah approve specs/<slug>/brd.md --by "<name>"`, which records `approved_by` and `approved_sha` (the body hash). Editing an approved document fails the `approval` gate until it is re-approved. Agents never approve; enforce this with a CODEOWNERS entry for `specs/**` naming your approvers and branch protection that requires code-owner review.
 5. `python3 -m dah status` gives the team one table of phases, scores, and trace state.
 
 ## Example

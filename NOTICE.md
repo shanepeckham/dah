@@ -15,10 +15,10 @@ The derived portions remain under CC BY 4.0; original additions in the same file
 | File or directory | Derived from (hve-core) | Changes |
 |---|---|---|
 | `AGENTS.md` | guardrails in shared instructions (untrusted content, human review) | condensed to rules |
-| `.agents/skills/rpi/` | RPI agent and `rpi-*` skills | rewritten as one skill with short phase references |
-| `.agents/skills/design-thinking/` | DT coach agent, `dt-coaching-foundation`, `dt-methods` | condensed method tables, hints, quality rules |
-| `.agents/skills/inputs/` | DT-to-RPI handoff confidence markers | rewritten as input-atom capture |
-| `.agents/skills/brd/`, `.agents/skills/prd/` | BRD/PRD builders, `requirements-author` (ID families, SMART, acceptance-criteria rules) | new short templates and evaluator-driven loop |
+| `.agents/skills/dah-rpi/` | RPI agent and `rpi-*` skills | rewritten as one skill with short phase references |
+| `.agents/skills/dah-design-thinking/` | DT coach agent, `dt-coaching-foundation`, `dt-methods` | condensed method tables, hints, quality rules |
+| `.agents/skills/dah-inputs/` | DT-to-RPI handoff confidence markers | rewritten as input-atom capture |
+| `.agents/skills/dah-brd/`, `.agents/skills/dah-prd/` | BRD/PRD builders, `requirements-author` (ID families, SMART, acceptance-criteria rules) | new short templates and evaluator-driven loop |
 | `.github/agents/` | RPI, DT coach, BRD and PRD builder agent concepts | thin pointers to skills |
 
 ## Standards and research cited by name only

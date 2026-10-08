@@ -18,11 +18,11 @@ CORE_TREES = ["dah", ".agents/skills"]
 CORE_COPIES = [".github/workflows/dah.yml", ".github/pull_request_template.md"]
 HOSTS: Dict[str, Dict[str, List[str]]] = {
     "copilot": {
-        "copy": [".github/hooks/dah.json", ".github/agents/rpi.agent.md", ".github/agents/dt-coach.agent.md",
-                 ".github/agents/brd-builder.agent.md", ".github/agents/prd-builder.agent.md"],
+        "copy": [".github/hooks/dah.json", ".github/agents/dah-rpi.agent.md", ".github/agents/dah-dt-coach.agent.md",
+                 ".github/agents/dah-brd-builder.agent.md", ".github/agents/dah-prd-builder.agent.md"],
         "merge": [".mcp.json", ".vscode/mcp.json"],
     },
-    "claude": {"copy": [".claude/agents/researcher.md", ".claude/agents/reviewer.md"],
+    "claude": {"copy": [".claude/agents/dah-researcher.md", ".claude/agents/dah-reviewer.md"],
                "merge": [".claude/settings.json", ".mcp.json"]},
     "codex": {"merge": [".codex/hooks.json"], "toml": [".codex/config.toml"]},
     "gemini": {"merge": [".gemini/settings.json"]},

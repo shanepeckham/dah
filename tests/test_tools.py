@@ -43,6 +43,12 @@ class TraceTests(unittest.TestCase):
         self.assertTrue(result.ok, result.gaps)
         self.assertEqual(result.coverage["FR/US with AC"], (5, 5))
         self.assertEqual(result.coverage["FR/US/NFR planned"], (7, 7))
+        plan = "# Plan\n- [x] T-001 (FR-001, AC-001): Build capture screen.\n\n## Deferred\n\n- Later loop (pilot first; owner Sam Ito): FR-002, FR-003, FR-004, US-001, NFR-001, NFR-002.\n"
+        (self.spec_path / "plan.md").write_text(plan, encoding="utf-8")
+        result = trace(self.load(), self.root)
+        self.assertEqual([gap for gap in result.gaps if "duplicate" in gap], [])
+        self.assertNotIn("not planned", " ".join(result.warnings))
+        self.assertIn("deferred: FR-002, FR-003, FR-004, US-001, NFR-001, NFR-002", result.warnings)
 
     def test_end_to_end_chain_with_qualified_trailer_and_review(self):
         (self.spec_path / "review.md").write_text(REVIEW, encoding="utf-8")
@@ -115,6 +121,17 @@ class CheckAndStatusTests(unittest.TestCase):
         self.assertTrue(ok)
         self.assertFalse(strict_ok, text)
 
+    def test_check_warns_on_rpi_doc_word_budget(self):
+        limit = self.config["word_budgets"]["plan"]
+        plan = self.spec_path / "plan.md"
+        plan.write_text("<!-- " + "note " * limit + "-->\n" + "word " * limit + "\n", encoding="utf-8")
+        self.assertNotIn("plan.md:", tools.check(self.root, self.config)[1])
+        plan.write_text("word " * (limit + 1) + "\n", encoding="utf-8")
+        for strict in (False, True):
+            ok, text = tools.check(self.root, self.config, strict=strict)
+            self.assertTrue(ok, text)
+            self.assertIn(f"- receipts plan.md: {limit + 1} words > budget {limit}", text.split("Warnings:")[1])
+
     def test_trace_gaps_block_from_plan_phase(self):
         (self.spec_path / "plan.md").write_text("- [ ] T-001: Untraced.\n", encoding="utf-8")
         self.assertTrue(tools.check(self.root, self.config)[0])
@@ -145,7 +162,7 @@ class CheckAndStatusTests(unittest.TestCase):
 
 class BudgetTests(unittest.TestCase):
     def test_budget_violation_and_phase_load(self):
-        root = make_repo({"AGENTS.md": "x" * 3604, ".agents/skills/rpi/SKILL.md": "y" * 400})
+        root = make_repo({"AGENTS.md": "x" * 3604, ".agents/skills/dah-rpi/SKILL.md": "y" * 400})
         try:
             result = budget.measure(root, load_config(root))
             self.assertIn("AGENTS.md (always_on) 901 > 900", result.violations)
@@ -160,7 +177,7 @@ class InstallTests(unittest.TestCase):
         self.source = Path(tempfile.mkdtemp(prefix="dah-src-"))
         files = {
             "dah.json": "{}", "AGENTS.md": "# Disciplined AI Harness\n", "dah/__init__.py": "",
-            ".agents/skills/rpi/SKILL.md": "skill", ".github/hooks/dah.json": "{}",
+            ".agents/skills/dah-rpi/SKILL.md": "skill", ".github/hooks/dah.json": "{}",
             ".claude/settings.json": json.dumps({"hooks": {"PostToolUse": [
                 {"matcher": "Edit|Write", "hooks": [{"type": "command", "command": "python3 -m dah hook"}]}]}}),
             ".mcp.json": json.dumps({"mcpServers": {"dah": {"command": "sh", "args": ["-c", "python3 -m dah mcp"]}}}),

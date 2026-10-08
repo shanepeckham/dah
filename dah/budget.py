@@ -17,18 +17,18 @@ CLASSES: List[Tuple[str, List[str]]] = [
     ("reference", [".agents/skills/*/references/*.md"]),
     ("template", [".agents/skills/*/assets/*.md"]),
 ]
-_RPI = ["AGENTS.md", ".github/agents/rpi.agent.md", ".agents/skills/rpi/SKILL.md"]
+_RPI = ["AGENTS.md", ".github/agents/dah-rpi.agent.md", ".agents/skills/dah-rpi/SKILL.md"]
 PHASES: Dict[str, List[str]] = {
-    "rpi research": _RPI + [".agents/skills/rpi/references/research.md", ".agents/skills/rpi/assets/research.md"],
-    "rpi plan": _RPI + [".agents/skills/rpi/references/plan.md", ".agents/skills/rpi/assets/plan.md"],
-    "rpi implement": _RPI + [".agents/skills/rpi/references/implement.md", ".agents/skills/rpi/assets/log.md"],
-    "rpi review": _RPI + [".agents/skills/rpi/references/review.md", ".agents/skills/rpi/assets/review.md"],
-    "dt session": ["AGENTS.md", ".github/agents/dt-coach.agent.md", ".agents/skills/design-thinking/SKILL.md",
-                   ".agents/skills/design-thinking/references/problem.md"],
-    "brd session": ["AGENTS.md", ".github/agents/brd-builder.agent.md", ".agents/skills/brd/SKILL.md",
-                    ".agents/skills/brd/assets/brd.md"],
-    "prd session": ["AGENTS.md", ".github/agents/prd-builder.agent.md", ".agents/skills/prd/SKILL.md",
-                    ".agents/skills/prd/assets/prd.md"],
+    "rpi research": _RPI + [".agents/skills/dah-rpi/references/research.md", ".agents/skills/dah-rpi/assets/research.md"],
+    "rpi plan": _RPI + [".agents/skills/dah-rpi/references/plan.md", ".agents/skills/dah-rpi/assets/plan.md"],
+    "rpi implement": _RPI + [".agents/skills/dah-rpi/references/implement.md", ".agents/skills/dah-rpi/assets/log.md"],
+    "rpi review": _RPI + [".agents/skills/dah-rpi/references/review.md", ".agents/skills/dah-rpi/assets/review.md"],
+    "dt session": ["AGENTS.md", ".github/agents/dah-dt-coach.agent.md", ".agents/skills/dah-design-thinking/SKILL.md",
+                   ".agents/skills/dah-design-thinking/references/problem.md"],
+    "brd session": ["AGENTS.md", ".github/agents/dah-brd-builder.agent.md", ".agents/skills/dah-brd/SKILL.md",
+                    ".agents/skills/dah-brd/assets/brd.md"],
+    "prd session": ["AGENTS.md", ".github/agents/dah-prd-builder.agent.md", ".agents/skills/dah-prd/SKILL.md",
+                    ".agents/skills/dah-prd/assets/prd.md"],
 }
 _HVE = ".github/copilot-instructions.md"
 _HVE_RPI = [_HVE, ".github/agents/hve-core/rpi-agent.agent.md"]
@@ -51,8 +51,8 @@ HVE_PHASES: Dict[str, List[str]] = {
                     _REQ + "/templates/prd/prd-full.md"],
 }
 TEMPLATES: Dict[str, Tuple[str, str]] = {
-    "brd template": (".agents/skills/brd/assets/brd.md", _REQ + "/templates/brd/brd-full.md"),
-    "prd template": (".agents/skills/prd/assets/prd.md", _REQ + "/templates/prd/prd-full.md"),
+    "brd template": (".agents/skills/dah-brd/assets/brd.md", _REQ + "/templates/brd/brd-full.md"),
+    "prd template": (".agents/skills/dah-prd/assets/prd.md", _REQ + "/templates/prd/prd-full.md"),
 }
 
 

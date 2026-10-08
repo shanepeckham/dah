@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
-from dah import budget, report
+from dah import budget, lexicon, mdparse, report
 from dah.score import EvalError, Result, evaluate_path, score_doc
 from dah.spec import list_specs, load_spec
 from dah.trace import TraceResult, trace
@@ -17,10 +17,10 @@ from dah.trace import TraceResult, trace
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,48}$")
 TRACE_STRICT_PHASES = {"plan", "implement", "review", "done"}
 TEMPLATES = {
-    "inputs": ".agents/skills/inputs/assets/inputs.md",
-    "brd": ".agents/skills/brd/assets/brd.md",
-    "prd": ".agents/skills/prd/assets/prd.md",
-    "log": ".agents/skills/rpi/assets/log.md",
+    "inputs": ".agents/skills/dah-inputs/assets/inputs.md",
+    "brd": ".agents/skills/dah-brd/assets/brd.md",
+    "prd": ".agents/skills/dah-prd/assets/prd.md",
+    "log": ".agents/skills/dah-rpi/assets/log.md",
 }
 FALLBACK = {
     "inputs": "---\nspec: {{slug}}\ndoc: inputs\nstatus: draft\n---\n# Inputs: {{title}}\n\n## Sources\n\n## Inputs\n",
@@ -90,7 +90,7 @@ def new_spec(root: Path, config: Dict, slug: str, title: str = "", with_docs: Op
     today = _dt.date.today().isoformat()
     state = {
         "slug": slug, "title": title, "phase": "discover", "mode": "manual", "owner": "",
-        "created": today, "updated": today, "next": "Capture sources and inputs (inputs skill)",
+        "created": today, "updated": today, "next": "Capture sources and inputs (dah-inputs skill)",
         "decisions": [], "blockers": [], "follow_ups": [], "dt": None,
     }
     (path / "state.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
@@ -128,7 +128,10 @@ def status(root: Path, config: Dict) -> str:
 
 
 def check(root: Path, config: Dict, strict: bool = False) -> Tuple[bool, str]:
-    """CI gate: document gates on every status, trace gaps from Plan onward, and budgets."""
+    """CI gate: document gates on every status, trace gaps from Plan onward, and budgets.
+
+    Research, plan, and review documents over their word budget produce warnings, not errors.
+    """
     errors: List[str] = []
     warnings: List[str] = []
     lines = ["## DAH check", "", "| Spec | Doc | Score | Band | Status | Gates |", "|---|---|---|---|---|---|"]
@@ -141,6 +144,12 @@ def check(root: Path, config: Dict, strict: bool = False) -> Tuple[bool, str]:
             errors += [f"{res.rel_path()}: gate {g.name} ({g.detail})" for g in failed]
             if strict and res.status in ("review", "approved") and res.score < config["bands"]["ready"]:
                 errors.append(f"{res.rel_path()}: score {res.score} < {config['bands']['ready']} at status {res.status}")
+        for kind, doc in spec.docs.items():
+            limit = config["word_budgets"].get(kind)
+            if limit and kind not in config["evaluated"]:
+                count = len(lexicon.words(mdparse.strip_comments(doc.body)))
+                if count > limit:
+                    warnings.append(f"{spec.slug} {doc.path.name}: {count} words > budget {limit}")
         tr: TraceResult = trace(spec, root)
         phase = str(spec.state.get("phase", "")).lower()
         bucket = errors if phase in TRACE_STRICT_PHASES else warnings
