@@ -9,10 +9,11 @@ Rules for every agent here. Load skills only when their stage starts.
 - If evidence is missing, ask for the smallest fact that settles it or record a `Q-###` with an owner; never invent sources, quotes, numbers, or decisions.
 
 ## Workflow
-Each initiative lives in `specs/<slug>/` (create it with `python3 -m dah new <slug>`): DT (optional) → `inputs.md` → `brd.md` → `prd.md` → RPI (`research.md` → `plan.md` → code + `log.md` → `review.md`). `state.json` holds phase, mode, and next step.
+Each initiative lives in `specs/<slug>/` (create it with `python3 -m dah new <slug>`): workshop questions and DT (optional) → `inputs.md` → `brd.md` → `prd.md` → RPI (`research.md` → `plan.md` → code + `log.md` → `review.md`). `state.json` holds phase, mode, and next step.
 
 | Stage | Skill |
 |---|---|
+| Prepare workshop questions | `.agents/skills/dah-workshop-questions/SKILL.md` |
 | Discover the problem | `.agents/skills/dah-design-thinking/SKILL.md` |
 | Capture sources | `.agents/skills/dah-inputs/SKILL.md` |
 | Business requirements | `.agents/skills/dah-brd/SKILL.md` |

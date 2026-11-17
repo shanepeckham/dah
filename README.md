@@ -22,8 +22,8 @@ Reproduce with `python3 -m dah budget --compare ../hve-core`. Smaller context is
 
 | Part | Files |
 |---|---|
-| Always-on rules (664 tokens) | `AGENTS.md`, `CLAUDE.md` (imports it) |
-| Skills, loaded on demand | `.agents/skills/dah-{design-thinking,inputs,brd,prd,req-review,rpi,ship}` |
+| Always-on rules (691 tokens) | `AGENTS.md`, `CLAUDE.md` (imports it) |
+| Skills, loaded on demand | `.agents/skills/dah-{workshop-questions,design-thinking,inputs,brd,prd,req-review,rpi,ship}` |
 | Host agents | `.github/agents/*.agent.md` (Copilot), `.claude/agents/*.md` (Claude subagents) |
 | Toolkit (stdlib only) | `dah/`: `eval`, `trace`, `check`, `status`, `budget`, `new`, `next-id`, `judge-pack`, `approve`, `watch`, `install`, `hook`, `mcp`, `shims` |
 | Real-time wiring | hooks and MCP for Copilot, Claude Code, Codex, Gemini CLI, Cursor (see [docs/hosts.md](docs/hosts.md)) |

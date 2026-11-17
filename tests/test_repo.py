@@ -35,7 +35,7 @@ class RepoTests(unittest.TestCase):
 
     def test_skills_follow_agent_skills_spec_and_license_allocation(self):
         skills = sorted((REPO / ".agents" / "skills").iterdir())
-        self.assertEqual({p.name for p in skills}, DERIVED | {"dah-req-review", "dah-ship"})
+        self.assertEqual({p.name for p in skills}, DERIVED | {"dah-req-review", "dah-ship", "dah-workshop-questions"})
         notice = (REPO / "NOTICE.md").read_text()
         for skill in skills:
             meta = frontmatter(skill / "SKILL.md")
@@ -51,7 +51,7 @@ class RepoTests(unittest.TestCase):
 
     def test_agents_point_to_existing_skills(self):
         agents = list((REPO / ".github" / "agents").glob("*.agent.md")) + list((REPO / ".claude" / "agents").glob("*.md"))
-        self.assertEqual(len(agents), 6)
+        self.assertEqual(len(agents), 7)
         for agent in agents:
             meta = frontmatter(agent)
             self.assertTrue(meta.get("name") and meta.get("description"), agent.name)

@@ -19,7 +19,8 @@ CORE_COPIES = [".github/workflows/dah.yml", ".github/pull_request_template.md"]
 HOSTS: Dict[str, Dict[str, List[str]]] = {
     "copilot": {
         "copy": [".github/hooks/dah.json", ".github/agents/dah-rpi.agent.md", ".github/agents/dah-dt-coach.agent.md",
-                 ".github/agents/dah-brd-builder.agent.md", ".github/agents/dah-prd-builder.agent.md"],
+                 ".github/agents/dah-brd-builder.agent.md", ".github/agents/dah-prd-builder.agent.md",
+                 ".github/agents/dah-workshop-questions.agent.md"],
         "merge": [".mcp.json", ".vscode/mcp.json"],
     },
     "claude": {"copy": [".claude/agents/dah-researcher.md", ".claude/agents/dah-reviewer.md"],
