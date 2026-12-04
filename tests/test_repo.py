@@ -1,8 +1,13 @@
 """Conformance checks for the harness repository itself."""
+import importlib.util
 import json
 import re
 import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from helpers import REPO, make_repo
 from dah import budget, install, mdparse, tools
@@ -35,7 +40,9 @@ class RepoTests(unittest.TestCase):
 
     def test_skills_follow_agent_skills_spec_and_license_allocation(self):
         skills = sorted((REPO / ".agents" / "skills").iterdir())
-        self.assertEqual({p.name for p in skills}, DERIVED | {"dah-req-review", "dah-ship", "dah-workshop-questions"})
+        self.assertEqual({p.name for p in skills}, DERIVED | {
+            "dah-deck", "dah-knowledge-base", "dah-req-review", "dah-ship", "dah-workshop-questions",
+        })
         notice = (REPO / "NOTICE.md").read_text()
         for skill in skills:
             meta = frontmatter(skill / "SKILL.md")
@@ -51,7 +58,7 @@ class RepoTests(unittest.TestCase):
 
     def test_agents_point_to_existing_skills(self):
         agents = list((REPO / ".github" / "agents").glob("*.agent.md")) + list((REPO / ".claude" / "agents").glob("*.md"))
-        self.assertEqual(len(agents), 7)
+        self.assertEqual(len(agents), 8)
         for agent in agents:
             meta = frontmatter(agent)
             self.assertTrue(meta.get("name") and meta.get("description"), agent.name)
@@ -110,6 +117,32 @@ class TemplateTests(unittest.TestCase):
             path = REPO / ".agents" / "skills" / "dah-rpi" / "assets" / name
             meta = frontmatter(path)
             self.assertEqual(meta["doc"], name[:-3])
+
+
+@unittest.skipUnless(importlib.util.find_spec("pptx"), "python-pptx not installed")
+class DeckBuilderTests(unittest.TestCase):
+    SKILL = REPO / ".agents" / "skills" / "dah-deck"
+
+    def build(self, spec, *extra):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "deck.json"
+            path.write_text(json.dumps(spec), encoding="utf-8")
+            run = subprocess.run([sys.executable, str(self.SKILL / "scripts" / "build_deck.py"), str(path),
+                                  "-o", str(Path(tmp) / "deck.pptx"), *extra], capture_output=True, text=True)
+        return run.returncode, json.loads(run.stdout)["findings"]
+
+    def test_example_spec_builds_without_errors(self):
+        code, findings = self.build(json.loads((self.SKILL / "assets" / "deck.json").read_text()))
+        self.assertEqual((code, [f for f in findings if f["severity"] == "error"]), (0, []))
+
+    def test_overflow_and_restricted_terms_are_errors(self):
+        spec = {"slides": [{"layout": "bullets", "title": "Acme results", "notes": "n",
+                            "bullets": ["word " * 60] * 20}]}
+        code, findings = self.build(spec, "--deny", "Acme")
+        messages = " ".join(f["message"] for f in findings if f["severity"] == "error")
+        self.assertEqual(code, 1)
+        self.assertIn("overflows", messages)
+        self.assertIn("Acme", messages)
 
 
 if __name__ == "__main__":

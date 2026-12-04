@@ -12,6 +12,14 @@ One canonical core (`AGENTS.md`, `.agents/skills/`, `dah/`) plus thin per-host f
 | Gemini CLI | `AGENTS.md` via `context.fileName` | `.agents/skills` | - | `.gemini/settings.json` `AfterTool` (`write_file\|replace`) | `.gemini/settings.json` |
 | Cursor | `AGENTS.md` | `.agents/skills` | `.claude/agents` (compatibility) | `.cursor/hooks.json` `postToolUse` | `.cursor/mcp.json` |
 
+## Copilot plugin
+
+The [self-contained Copilot plugin](../plugins/disciplined-ai-harness/README.md) is an alternative to copying the harness into a project. It packages the skills, agents, rules, hook, MCP server, and toolkit. Initialize each project once; every plugin MCP call requires its absolute project root. See the plugin guide for installation and direct toolkit commands.
+
+The table and launch details on this page describe the repository-installed integrations. Plugin hooks also run alongside existing workspace hooks; identical evaluations share the harness deduplication cache.
+
+The plugin generates both `.instructions.md` and `.mdc` rules from the same source. The latter enables the workflow rules in Copilot CLI versions affected by [the plugin rule discovery issue](https://github.com/github/copilot-cli/issues/5440).
+
 ## How launching works
 
 Hosts may start hooks and MCP servers in any directory, so every host file uses one generated bootstrap: `python3 -I -c '<one line>' <host>` for hooks, and `python3` with arguments `-I -c <one line> mcp` (no shell) for MCP servers. The bootstrap:

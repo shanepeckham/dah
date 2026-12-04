@@ -156,6 +156,45 @@ def load_config(root: Optional[Path]) -> Dict[str, Any]:
     return config
 
 
+def load_project_config(root: Path) -> Dict[str, Any]:
+    """Load a project configuration without silently accepting invalid input."""
+    path = root / CONFIG_NAME
+    try:
+        path.resolve().relative_to(root.resolve())
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ValueError(f"invalid or unreadable {path}: {error}") from error
+    if not isinstance(data, dict):
+        raise ValueError(f"invalid {path}: expected a JSON object")
+    config = deep_merge(DEFAULTS, data)
+    specs_dir = config.get("specs_dir")
+    if not isinstance(specs_dir, str) or not specs_dir:
+        raise ValueError("invalid specs_dir: expected a relative project path")
+    specs = Path(specs_dir)
+    if specs.is_absolute() or not specs.parts or ".." in specs.parts:
+        raise ValueError("invalid specs_dir: expected a relative project path")
+    try:
+        (root / specs).resolve().relative_to(root.resolve())
+    except ValueError:
+        raise ValueError("invalid specs_dir: path must be inside the project") from None
+    owner = find_root(root / specs)
+    if owner is not None and owner != root.resolve():
+        raise ValueError("invalid specs_dir: path belongs to a different project")
+    docs = config.get("docs")
+    if not isinstance(docs, dict):
+        raise ValueError("invalid docs: expected an object")
+    filenames: Dict[str, str] = {}
+    for kind, doc in docs.items():
+        name = doc.get("file") if isinstance(doc, dict) else None
+        if (not isinstance(name, str) or not name or Path(name).parts != (name,)
+                or name in (".", "..", "log.md") or Path(name).is_absolute() or Path(name).suffix != ".md"):
+            raise ValueError(f"invalid docs.{kind}.file: expected a distinct Markdown file within the spec")
+        if name in filenames:
+            raise ValueError(f"invalid docs.{kind}.file: duplicates docs.{filenames[name]}.file")
+        filenames[name] = kind
+    return config
+
+
 def config_hash(config: Dict[str, Any]) -> str:
     """Stable hash of the effective configuration."""
     return hashlib.sha256(json.dumps(config, sort_keys=True).encode("utf-8")).hexdigest()

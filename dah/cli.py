@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import List, Optional
 
 from dah import __version__
-from dah.config import find_root, load_config
+from dah.config import find_root, load_config, load_project_config
+from dah.runtime import bundled_root
 
 EXIT_SUCCESS = 0
 EXIT_FAILURE = 1
@@ -54,6 +55,9 @@ def create_parser() -> argparse.ArgumentParser:
     p.add_argument("slug")
     p.add_argument("--title", default="")
     p.add_argument("--with", dest="with_docs", default="", help="comma list: brd,prd")
+
+    p = sub.add_parser("init", help="initialize a project without copying harness code")
+    p.add_argument("path", nargs="?", type=Path, default=Path.cwd())
 
     p = sub.add_parser("watch", help="re-score documents when they change")
     p.add_argument("scope", nargs="?", type=Path, default=None, help="spec folder or document")
@@ -136,11 +140,24 @@ def main(argv: Optional[List[str]] = None) -> int:
             return EXIT_ERROR
         print("\n".join(actions))
         return EXIT_SUCCESS
+    if args.command == "init":
+        from dah.score import EvalError
+        from dah.tools import init_project
+        try:
+            print("\n".join(init_project(args.path)))
+        except EvalError as error:
+            print(f"dah: {error}", file=sys.stderr)
+            return EXIT_ERROR
+        return EXIT_SUCCESS
 
     from dah.score import EvalError, evaluate_path
     start = args.paths[0] if args.command == "eval" else getattr(args, "path", None) or Path.cwd()
     root = _root_or_die(Path(start))
-    config = load_config(root)
+    try:
+        config = load_project_config(root) if bundled_root() else load_config(root)
+    except ValueError as error:
+        print(f"dah: {error}", file=sys.stderr)
+        return EXIT_ERROR
     try:
         if args.command == "eval":
             from dah import report

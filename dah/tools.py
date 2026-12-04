@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 from dah import budget, lexicon, mdparse, report
+from dah.config import CONFIG_NAME, DEFAULTS, load_project_config
+from dah.runtime import bundled_root
 from dah.score import EvalError, Result, evaluate_path, score_doc
 from dah.spec import list_specs, load_spec
 from dah.trace import TraceResult, trace
@@ -78,6 +80,37 @@ def _render(template: str, slug: str, title: str) -> str:
     return template.replace("{{slug}}", slug).replace("{{title}}", title).replace("{{date}}", today)
 
 
+def init_project(root: Path) -> List[str]:
+    """Initialize project configuration and ignore runtime state without copying code."""
+    root = root.resolve()
+    if not root.is_dir():
+        raise EvalError(f"project directory does not exist: {root}")
+    path = root / CONFIG_NAME
+    ignore = root / ".gitignore"
+    if ignore.is_symlink():
+        raise EvalError(f"refusing to modify symlink: {ignore}")
+    try:
+        if path.exists() or path.is_symlink():
+            config = load_project_config(root)
+        else:
+            config = DEFAULTS
+        existing = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
+        patterns = [".dah/", f"{Path(config['specs_dir']).as_posix()}/**/.eval/"]
+        missing = [line for line in patterns if line not in existing.splitlines()]
+        actions = []
+        if not path.exists():
+            with path.open("x", encoding="utf-8") as handle:
+                handle.write(json.dumps(DEFAULTS, indent=2) + "\n")
+            actions.append(f"created {CONFIG_NAME}")
+        if missing:
+            separator = "\n" if existing and not existing.endswith("\n") else ""
+            ignore.write_text(existing + separator + "\n".join(missing) + "\n", encoding="utf-8")
+            actions.append("updated .gitignore")
+        return actions or ["project already initialized"]
+    except (OSError, ValueError) as error:
+        raise EvalError(str(error)) from error
+
+
 def new_spec(root: Path, config: Dict, slug: str, title: str = "", with_docs: Optional[List[str]] = None) -> Path:
     """Create ``specs/<slug>/`` with state, inputs, log, and optional BRD/PRD templates."""
     if not SLUG_RE.match(slug):
@@ -86,6 +119,18 @@ def new_spec(root: Path, config: Dict, slug: str, title: str = "", with_docs: Op
     if path.exists():
         raise EvalError(f"{path.relative_to(root)} already exists")
     title = title or slug.replace("-", " ").title()
+    wanted = ["inputs", "log"] + [d for d in (with_docs or []) if d in ("brd", "prd")]
+    templates: Dict[str, str] = {}
+    bundle = bundled_root()
+    for kind in wanted:
+        if bundle:
+            relative = Path(TEMPLATES[kind]).relative_to(".agents/skills")
+            source = bundle / "skills" / relative
+            if not source.is_file():
+                raise EvalError(f"missing bundled {kind} template: {source}")
+        else:
+            source = root / TEMPLATES[kind]
+        templates[kind] = source.read_text(encoding="utf-8") if source.is_file() else FALLBACK.get(kind, "")
     path.mkdir(parents=True)
     today = _dt.date.today().isoformat()
     state = {
@@ -94,12 +139,9 @@ def new_spec(root: Path, config: Dict, slug: str, title: str = "", with_docs: Op
         "decisions": [], "blockers": [], "follow_ups": [], "dt": None,
     }
     (path / "state.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    wanted = ["inputs", "log"] + [d for d in (with_docs or []) if d in ("brd", "prd")]
     for kind in wanted:
-        source = root / TEMPLATES[kind]
-        template = source.read_text(encoding="utf-8") if source.is_file() else FALLBACK.get(kind, "")
         name = "log.md" if kind == "log" else config["docs"][kind]["file"]
-        (path / name).write_text(_render(template, slug, title), encoding="utf-8")
+        (path / name).write_text(_render(templates[kind], slug, title), encoding="utf-8")
     return path
 
 

@@ -23,7 +23,7 @@ Reproduce with `python3 -m dah budget --compare ../hve-core`. Smaller context is
 | Part | Files |
 |---|---|
 | Always-on rules (691 tokens) | `AGENTS.md`, `CLAUDE.md` (imports it) |
-| Skills, loaded on demand | `.agents/skills/dah-{workshop-questions,design-thinking,inputs,brd,prd,req-review,rpi,ship}` |
+| Skills, loaded on demand | `.agents/skills/dah-{knowledge-base,workshop-questions,deck,design-thinking,inputs,brd,prd,req-review,rpi,ship}` |
 | Host agents | `.github/agents/*.agent.md` (Copilot), `.claude/agents/*.md` (Claude subagents) |
 | Toolkit (stdlib only) | `dah/`: `eval`, `trace`, `check`, `status`, `budget`, `new`, `next-id`, `judge-pack`, `approve`, `watch`, `install`, `hook`, `mcp`, `shims` |
 | Real-time wiring | hooks and MCP for Copilot, Claude Code, Codex, Gemini CLI, Cursor (see [docs/hosts.md](docs/hosts.md)) |
@@ -50,6 +50,14 @@ structure 100 · grounding 71 · clarity 80 · objectives 72 · concision 95
 fix: [1] citation_coverage: BR-003 citations do not support it (IN-002) · [2] ambiguity: BR-004 vague: user-friendly
 ```
 
+## Copilot plugin
+
+Use the [self-contained Copilot plugin](plugins/disciplined-ai-harness/README.md) in VS Code or Copilot CLI without copying harness code into each project. Its setup guide covers installation, project initialization, and toolkit commands.
+
+For local evidence and similar solutions, invoke [dah-knowledge-base](.agents/skills/dah-knowledge-base/SKILL.md). Set `HVECHAN_ROOT` to an existing HVEChannel checkout or provide its absolute path with your request. The optional CLI backend needs `uv`, its existing dependencies and a populated index; connection details live in the skill's [replaceable adapter](.agents/skills/dah-knowledge-base/references/connection.md).
+
+To build or update a slide deck, invoke [dah-deck](.agents/skills/dah-deck/SKILL.md) or the **DAH Deck Builder** agent. It writes a JSON slide spec, builds the `.pptx` with `python-pptx` (`pip install python-pptx`), and lints overflow, off-slide shapes, missing notes and restricted terms before a visual check.
+
 ## Workflow
 
 ```mermaid
@@ -69,7 +77,7 @@ Details: [docs/workflow.md](docs/workflow.md). Metrics, formulas, and sources: [
 ## Validate
 
 ```bash
-python3 -m unittest discover -s tests          # 76 tests, no network
+python3 -m unittest discover -s tests          # no network
 python3 -m dah check --strict && python3 -m dah budget
 ```
 

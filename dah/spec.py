@@ -7,6 +7,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from dah import mdparse
+from dah.config import find_root
+from dah.runtime import bundled_root
+
+
+class ProjectPathError(ValueError):
+    """A plugin spec path resolves outside the selected project."""
 
 
 @dataclass
@@ -60,8 +66,29 @@ def load_state(spec_path: Path) -> Dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+def validate_project_paths(spec_path: Path, root: Path, config: Dict[str, Any]) -> None:
+    """Reject spec files and output directories belonging to another project."""
+    project = root.resolve()
+    sidecar = spec_path / ".eval"
+    paths = [spec_path, spec_path / "state.json", sidecar, sidecar / "history.jsonl",
+             root / ".dah", root / ".dah" / "cache", root / ".dah" / "hook.log"]
+    paths.extend(sidecar / f"{kind}.json" for kind in config["evaluated"])
+    paths.extend(spec_path / doc["file"] for doc in config["docs"].values())
+    for path in paths:
+        resolved = path.resolve()
+        try:
+            resolved.relative_to(project)
+        except ValueError:
+            raise ProjectPathError(f"spec path is outside the selected project: {path}") from None
+        owner = find_root(resolved if resolved.is_dir() else resolved.parent)
+        if owner is not None and owner != project:
+            raise ProjectPathError(f"spec path belongs to a different project: {path}")
+
+
 def load_spec(spec_path: Path, root: Path, config: Dict[str, Any]) -> Spec:
     """Parse every configured document in ``spec_path``."""
+    if bundled_root():
+        validate_project_paths(spec_path, root, config)
     docs: Dict[str, mdparse.Doc] = {}
     for kind, doc_cfg in config["docs"].items():
         file_path = spec_path / doc_cfg["file"]

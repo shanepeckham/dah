@@ -1,0 +1,24 @@
+{
+  "slug": "copilot-plugin",
+  "title": "Copilot Plugin",
+  "phase": "implement",
+  "mode": "auto",
+  "owner": "",
+  "created": "2026-11-17",
+  "updated": "2026-11-19",
+  "next": "Complete independent static and behavior validation of T-005 and the outstanding plugin review, then commit traceable tasks",
+  "decisions": [
+    "DEC-001: User selected self-contained packaging; the assistant interprets it as complete component coverage without copying code into projects.",
+    "DEC-002: The assistant selected a package that excludes customer data.",
+    "DEC-003: The assistant selected Agent Plugins 1.0 as the documented package format.",
+    "DEC-004: The assistant selected generated Copilot host-specific rule formats.",
+    "DEC-005: The assistant selected an on-demand knowledge-base skill with a replaceable connection reference and invocation-local HVECHAN_ROOT."
+  ],
+  "blockers": [
+    "RSK-008: Independent review dispatch was rejected; rerun the independent review and behavior gate when available."
+  ],
+  "follow_ups": [
+    "RSK-004: Verify VS Code discovery and interactive hook and MCP execution in supported hosts."
+  ],
+  "dt": null
+}

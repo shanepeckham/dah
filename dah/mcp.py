@@ -5,7 +5,7 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional, TextIO
+from typing import Any, Callable, Dict, List, Optional, TextIO
 
 from dah import __version__
 from dah.config import find_root, load_config
@@ -36,9 +36,10 @@ class ToolError(Exception):
 class Server:
     """Dispatch MCP requests against the harness root."""
 
-    def __init__(self, root: Optional[Path]):
+    def __init__(self, root: Optional[Path], tools: Optional[List[Dict[str, Any]]] = None):
         self.root = root
         self.config = load_config(root) if root else None
+        self.tools = TOOLS if tools is None else tools
 
     def _path(self, value: Any) -> Path:
         if not isinstance(value, str) or not value:
@@ -116,7 +117,7 @@ class Server:
         elif method == "ping":
             result = {}
         elif method == "tools/list":
-            result = {"tools": TOOLS}
+            result = {"tools": self.tools}
         elif method == "tools/call":
             try:
                 text = self.call(str(params.get("name")), params.get("arguments") or {})
@@ -130,9 +131,9 @@ class Server:
         return {"jsonrpc": "2.0", "id": ident, "result": result}
 
 
-def serve(stdin: TextIO, stdout: TextIO, root: Optional[Path]) -> None:
+def serve(stdin: TextIO, stdout: TextIO, root: Optional[Path], server: Optional[Server] = None) -> None:
     """Read newline-delimited JSON-RPC from ``stdin`` and write responses to ``stdout``."""
-    server = Server(root)
+    server = server or Server(root)
     write: Callable[[Dict[str, Any]], None] = lambda obj: (stdout.write(json.dumps(obj, separators=(",", ":")) + "\n"),
                                                           stdout.flush())
     for line in stdin:

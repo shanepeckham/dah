@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "postToolUse": [
+      {
+        "type": "command",
+        "bash": "python3 -I \"$PLUGIN_ROOT/dah/plugin_entry.py\" hook --host auto",
+        "powershell": "py -3 -I \"$env:PLUGIN_ROOT/dah/plugin_entry.py\" hook --host auto",
+        "timeoutSec": 15
+      }
+    ]
+  }
+}

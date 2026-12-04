@@ -19,7 +19,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import unquote, urlparse
 
-from dah.config import config_hash, find_root, load_config
+from dah.config import config_hash, find_root, load_config, load_project_config
+from dah.runtime import bundled_root
 
 MAX_PAYLOAD = 4 * 1024 * 1024
 MAX_NODES = 5000
@@ -31,6 +32,10 @@ SKIP_KEYS = {"content", "contents", "old_string", "new_string", "oldString", "ne
              "transcriptPath", "result", "response", "output", "text", "textResultForLlm", "prompt"}
 JSON_STRING_KEYS = {"toolArgs", "tool_input", "toolInput", "arguments", "args", "input"}
 PATCH_HEADER_RE = re.compile(r"^(?:\*\*\* (?:Update|Add) File:|\*\*\* Move to:|\+\+\+ (?:b/)?)\s*(\S.*?)\s*$", re.M)
+
+
+def _config_for(root: Path) -> Dict[str, Any]:
+    return load_project_config(root) if bundled_root() else load_config(root)
 
 
 def discover(payload: Any) -> List[str]:
@@ -91,7 +96,7 @@ def locate(payload: Dict[str, Any], cwd: Path) -> List[Tuple[Path, Path, str]]:
         root = find_root(path.parent)
         if root is None:
             continue
-        config = load_config(root)
+        config = _config_for(root)
         specs = (root / config["specs_dir"]).resolve()
         try:
             rel = path.relative_to(specs)
@@ -193,7 +198,7 @@ def run(raw: bytes, host: str, cwd: Path) -> Tuple[int, str, str]:
 
     def config_for(root: Path) -> Dict[str, Any]:
         if root not in configs:
-            configs[root] = load_config(root)
+            configs[root] = _config_for(root)
         return configs[root]
 
     hits = locate(payload, cwd)
@@ -205,12 +210,14 @@ def run(raw: bytes, host: str, cwd: Path) -> Tuple[int, str, str]:
     event = event_raw or ("AfterTool" if host == "gemini" else "PostToolUse")
     from dah import report
     from dah.score import score_doc
-    from dah.spec import load_spec
+    from dah.spec import load_spec, validate_project_paths
     messages: List[str] = []
     blocked = False
     loaded: Dict[Path, Any] = {}
     for root, spec_dir, kind in targets:
         config = config_for(root)
+        if bundled_root():
+            validate_project_paths(spec_dir, root, config)
         key = _inputs_hash(event.lower(), spec_dir, kind, config)
         if not acquire(root, key, float(config["hook"].get("dedupe_seconds", 86400))):
             continue
@@ -240,6 +247,14 @@ def _log(root: Optional[Path], error: Exception) -> None:
         return
     try:
         log = root / ".dah" / "hook.log"
+        if bundled_root():
+            try:
+                log.resolve().relative_to(root.resolve())
+            except ValueError:
+                return
+            owner = find_root(log.parent)
+            if owner is not None and owner != root.resolve():
+                return
         log.parent.mkdir(parents=True, exist_ok=True)
         with log.open("a", encoding="utf-8") as handle:
             handle.write(f"{_dt.datetime.now().isoformat()} {type(error).__name__}: {error}\n")
@@ -253,6 +268,8 @@ def main_raw(raw: bytes, host: str = "auto", root_hint: Optional[Path] = None) -
         code, out, err = run(raw, host, root_hint or Path.cwd())
     except Exception as error:  # noqa: BLE001 - a hook must never break the agent loop
         _log(root_hint or find_root(Path.cwd()), error)
+        if bundled_root():
+            sys.stderr.write(f"dah hook: {type(error).__name__}: {error}\n")
         return 0
     if out:
         sys.stdout.write(out + "\n")

@@ -1,0 +1,42 @@
+{
+  "title": "Field expenses app: requirements readout",
+  "footer": "Internal: draft for discussion",
+  "flag_note": "† Confirm this value before presenting",
+  "theme": {"accent": "7D30CC"},
+  "slides": [
+    {
+      "layout": "title",
+      "title": "Field expenses app",
+      "subtitle": "Requirements readout for the steering group"
+    },
+    {
+      "layout": "bullets",
+      "title": "What we heard",
+      "subtitle": "Six field-rep interviews",
+      "bullets": ["Reps lose paper receipts", ["Claims are re-keyed by finance"], "Month-end approval queues build up"],
+      "notes": "Talk track: lead with the receipt problem. Sources: IN-001, IN-004 (specs/field-app/inputs.md)."
+    },
+    {
+      "layout": "flagship",
+      "tag": "Pattern B1 · Banking",
+      "title": "From paper receipts to same-day claims",
+      "subtitle": "Mobile capture with automated policy checks",
+      "before": {"heading": "Before", "points": ["Receipts lost or photographed badly", "Finance re-keys every claim"]},
+      "after": {
+        "heading": "After",
+        "steps": [
+          {"title": "Capture", "text": "Rep photographs the receipt in the app"},
+          {"title": "Check", "text": "Policy rules flag exceptions before submission"}
+        ],
+        "brought": "What the team brought: policy rules as tested code"
+      },
+      "kpis": [
+        {"value": "1 day", "label": "Claim turnaround"},
+        {"value": "0", "label": "Re-keyed claims"},
+        {"value": "3–4 hrs", "label": "Saved per rep per week", "flag": true},
+        {"value": "6", "label": "Reps interviewed"}
+      ],
+      "notes": "Sources: SM-001, SM-002 (prd.md). The 3–4 hours figure is an estimate; confirm before presenting."
+    }
+  ]
+}

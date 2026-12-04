@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from dah.runtime import bundled_root
+
 CLASSES: List[Tuple[str, List[str]]] = [
     ("always_on", ["AGENTS.md"]),
     ("agent", [".github/agents/*.agent.md", ".claude/agents/*.md"]),
@@ -56,6 +58,23 @@ TEMPLATES: Dict[str, Tuple[str, str]] = {
 }
 
 
+def _plugin_path(path: str) -> str:
+    if path == "AGENTS.md":
+        return "com.github.copilot/rules/dah.instructions.md"
+    if path.startswith(".agents/skills/"):
+        return "skills/" + path[len(".agents/skills/"):]
+    if path.startswith(".github/agents/"):
+        return "com.github.copilot/agents/" + path[len(".github/agents/"):]
+    return path
+
+
+def _plugin_phase(files: List[str]) -> List[str]:
+    paths = [_plugin_path(path) for path in files]
+    if "AGENTS.md" in files:
+        paths.append("com.github.copilot/rules/dah.mdc")
+    return paths
+
+
 def tokens(path: Path) -> int:
     """Estimated tokens: ceil(characters / 4)."""
     return math.ceil(len(path.read_text(encoding="utf-8", errors="replace")) / 4)
@@ -67,11 +86,13 @@ class BudgetResult:
 
     files: List[Tuple[str, str, int, int]] = field(default_factory=list)
     phases: List[Tuple[str, int, int, List[str]]] = field(default_factory=list)
+    required_missing: List[str] = field(default_factory=list)
 
     @property
     def violations(self) -> List[str]:
         out = [f"{path} ({cls}) {used} > {limit}" for cls, path, used, limit in self.files if used > limit]
         out += [f"{name} phase load {used} > {limit}" for name, used, limit, _ in self.phases if used > limit]
+        out += [f"missing bundled file: {path}" for path in self.required_missing]
         return out
 
 
@@ -79,14 +100,28 @@ def measure(root: Path, config: Dict) -> BudgetResult:
     """Measure harness files against configured token budgets."""
     budgets = config["token_budgets"]
     result = BudgetResult()
+    bundle = bundled_root()
+    if bundle:
+        root = bundle
     for cls, patterns in CLASSES:
+        if bundle:
+            if cls == "agent":
+                patterns = ["com.github.copilot/agents/*.agent.md"]
+            elif cls == "always_on":
+                patterns = _plugin_phase(patterns)
+            else:
+                patterns = [_plugin_path(pattern) for pattern in patterns]
         for pattern in patterns:
             for path in sorted(root.glob(pattern)):
                 result.files.append((cls, path.relative_to(root).as_posix(), tokens(path), budgets[cls]))
     for name, files in PHASES.items():
+        if bundle:
+            files = _plugin_phase(files)
         present = [root / f for f in files if (root / f).is_file()]
         missing = [f for f in files if not (root / f).is_file()]
         result.phases.append((name, sum(tokens(p) for p in present), budgets["phase_load"], missing))
+        if bundle:
+            result.required_missing.extend(f for f in missing if f not in result.required_missing)
     return result
 
 
@@ -100,12 +135,16 @@ def phase_load(base: Path, files: List[str]) -> Tuple[Optional[int], List[str]]:
 def compare(root: Path, other: Path) -> List[Tuple[str, Optional[int], Optional[int], List[str]]]:
     """Compare phase loads and templates with an hve-core checkout using the same formula."""
     rows = []
+    bundle = bundled_root()
+    if bundle:
+        root = bundle
     for name in PHASES:
-        mine, _ = phase_load(root, PHASES[name])
+        files = _plugin_phase(PHASES[name]) if bundle else PHASES[name]
+        mine, _ = phase_load(root, files)
         theirs, missing = phase_load(other, HVE_PHASES[name])
         rows.append((name, mine, theirs, missing))
     for name, (mine_path, theirs_path) in TEMPLATES.items():
-        mine, _ = phase_load(root, [mine_path])
+        mine, _ = phase_load(root, [_plugin_path(mine_path) if bundle else mine_path])
         theirs, missing = phase_load(other, [theirs_path])
         rows.append((name, mine, theirs, missing))
     return rows

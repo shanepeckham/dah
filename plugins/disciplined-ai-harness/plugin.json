@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "disciplined-ai-harness",
+  "version": "0.1.0",
+  "description": "Disciplined requirements and research, plan, implement, review workflows.",
+  "license": "MIT AND CC-BY-4.0",
+  "keywords": ["requirements", "research", "planning", "traceability"]
+}

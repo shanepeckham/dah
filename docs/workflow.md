@@ -8,6 +8,7 @@ Each initiative lives in `specs/<slug>/` and is committed with the code:
 |---|---|---|
 | `state.json` | all | phase, mode, next, decisions, blockers, follow_ups, dt |
 | `workshop/` | dah-workshop-questions | pre-read and facilitator questions |
+| `deck/` | dah-deck | slide spec and built `.pptx` |
 | `sources/`, `dt/` | dah-inputs, dah-design-thinking | raw notes, rough DT artifacts |
 | `inputs.md` | dah-inputs | `SRC`, `IN` |
 | `brd.md` | dah-brd | `BO`, `BR`, `CON`, `ASM` |
