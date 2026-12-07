@@ -6,10 +6,10 @@
   "owner": "",
   "created": "2026-12-07",
   "updated": "2026-12-07",
-  "next": "Complete RPI review and address the T-002 same-model evidence gap in a new benchmark attempt",
+  "next": "Resolve RV-001 by rerunning with verified same-model binding or recording an approved non-comparable benchmark scope",
   "decisions": [],
   "blockers": [
-    "T-002: no-DAH model binding is unavailable, so same-model equivalence is unverified."
+    "RV-001: no-DAH model binding is unavailable, so the planned same-model comparison is unverified."
   ],
   "follow_ups": [
     "T-002"
