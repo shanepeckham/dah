@@ -5,24 +5,24 @@ license: MIT AND CC-BY-4.0
 ---
 # PRD builder
 
-Goal: product behavior precise enough to test, traced to the BRD.
+## Goal
 
-## Flow
-1. Read `brd.md` and `inputs.md`. Every PRD item cites the BR, BO, CON, or IN it serves.
-2. Start from `assets/prd.md`.
-3. Draft:
-   - Success metrics `SM-###`, one or more per BO: metric, baseline to target, date, and how it is measured.
-   - Functional `FR-###`: `[When <trigger>,] the <system> shall <response>.` One behavior each.
-   - Stories `US-###` where a user view helps: `As a <role>, I want <goal>, so that <benefit>.`
-   - Non-functional `NFR-###`: threshold with unit and comparator, plus how it is verified (`p95 under 2 s, measured by synthetic tests`).
-   - Acceptance `AC-###` for every FR and US: `Given <context>, when <action>, then <observable result>.` Cite the FR or US.
-   - Scope: MVP versus later; cite deferred BR items.
-4. Run the quality loop (AGENTS.md) after each edit; never game a metric.
-5. When the user asks for review, run the `dah-req-review` skill (advisory), then set `status: review`.
+Goal: specify product behavior precisely enough to test, grounded in the BRD and inputs.
+
+## Required output
+
+- Draft from `brd.md` and `inputs.md` using `assets/prd.md`; cite each item to the BR, BO, CON, or IN it serves.
+- Include success metrics (`SM-###`) for each BO with baseline, target, date, and measurement source.
+- Write each functional requirement (`FR-###`) as `[When <trigger>,] the <system> shall <response>.`
+- Add useful user stories (`US-###`) as `As a <role>, I want <goal>, so that <benefit>.`
+- Give each non-functional requirement (`NFR-###`) a threshold, unit, comparator, and verification method.
+- Add `AC-###` for each FR and US as `Given <context>, when <action>, then <observable result>`; cite the FR or US.
+- State MVP and later scope, risks, dependencies, open questions, and decisions; cite deferred BRs.
+- Use plain language and avoid implementation or UI detail.
 
 ## Done and stop
-- Done: band `ready` with gates ok; hand over to the `dah-rpi` skill with `state.json` `phase: research`, `next: RPI research`.
-- Draft every item the BRD and inputs settle. For a missing target or threshold, ask or record a `Q-###` with an owner, then stop; record answers as `DEC-###`.
 
-## Style
-No implementation design or pixel detail; no vague terms; one sentence per item where possible.
+- Run `dah eval` after each edit; fix findings until the band is `ready` and gates pass without gaming a metric.
+- If an outcome target or NFR threshold is missing, ask or record a `Q-###` with an owner and stop.
+- Run `dah-req-review` only when review is requested; set status to `review`, never `approved`.
+- When ready, hand off to `dah-rpi` with `state.json` at `phase: research`, `next: RPI research`.

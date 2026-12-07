@@ -1,0 +1,18 @@
+{
+  "slug": "lean-guidance-benchmark",
+  "title": "Lean guidance and task comparison",
+  "phase": "implement",
+  "mode": "auto",
+  "owner": "",
+  "created": "2026-12-07",
+  "updated": "2026-12-07",
+  "next": "Complete RPI review and address the T-002 same-model evidence gap in a new benchmark attempt",
+  "decisions": [],
+  "blockers": [
+    "T-002: no-DAH model binding is unavailable, so same-model equivalence is unverified."
+  ],
+  "follow_ups": [
+    "T-002"
+  ],
+  "dt": null
+}

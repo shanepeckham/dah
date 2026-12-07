@@ -71,6 +71,20 @@ class RepoTests(unittest.TestCase):
             self.assertRegex(text, r"(?m)(?:^|\. )Goal: ", skill.name)
             self.assertIn("\n## Done and stop\n", text, skill.name)
 
+    def test_prd_skill_uses_three_part_contract(self):
+        text = (REPO / ".agents" / "skills" / "dah-prd" / "SKILL.md").read_text()
+        headings = re.findall(r"(?m)^## (.+)$", text)
+
+        self.assertEqual(headings, ["Goal", "Required output", "Done and stop"])
+        self.assertNotRegex(text, r"(?m)^\d+\.")
+        self.assertIn("assets/prd.md", text)
+        self.assertIn("[When <trigger>,] the <system> shall <response>", text)
+        self.assertIn("As a <role>, I want <goal>, so that <benefit>", text)
+        self.assertIn("threshold, unit, comparator", text)
+        self.assertIn("Given <context>, when <action>, then <observable result>", text)
+        self.assertIn("dah eval", text)
+        self.assertIn("without gaming a metric", text)
+
     def test_agent_artifacts_have_no_unsourced_length_caps(self):
         files = [REPO / "AGENTS.md"] + sorted((REPO / ".agents" / "skills").rglob("*.md"))
         files += sorted((REPO / ".github" / "agents").glob("*.agent.md")) + sorted((REPO / ".claude" / "agents").glob("*.md"))
