@@ -355,5 +355,22 @@
   },
   "judge": {
     "weight": 0
+  },
+  "guidance": {
+    "mode": "auto",
+    "default": "full",
+    "lean_models": [
+      "claude-opus-*",
+      "gpt-6*-astra*",
+      "gpt-6*-sol*"
+    ],
+    "full_models": [
+      "claude-sonnet-*",
+      "claude-haiku-*"
+    ],
+    "full_phases": [
+      "implement",
+      "review"
+    ]
   }
 }

@@ -111,6 +111,12 @@ DEFAULTS: Dict[str, Any] = {
     "lexicon": {"add": {}, "ignore": []},
     "hook": {"max_chars": 900, "max_docs": 3, "dedupe_seconds": 86400, "block_on_gate": False},
     "judge": {"weight": 0},
+    "guidance": {
+        "mode": "auto", "default": "full",
+        "lean_models": ["claude-opus-*", "gpt-6*-astra*", "gpt-6*-sol*"],
+        "full_models": ["claude-sonnet-*", "claude-haiku-*"],
+        "full_phases": ["implement", "review"],
+    },
 }
 
 

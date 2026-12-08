@@ -51,6 +51,11 @@ def create_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("budget", help="token budgets for harness files and phase loads")
     p.add_argument("--compare", type=Path, default=None, help="path to an hve-core checkout")
 
+    p = sub.add_parser("guidance", help="full or lean skill guidance for the host model")
+    p.add_argument("--model", default=None, help="host-reported model ID (default: $DAH_MODEL)")
+    p.add_argument("--phase", default=None, help="RPI phase; full_phases always get full guidance")
+    p.add_argument("--format", choices=["text", "json"], default="text")
+
     p = sub.add_parser("new", help="scaffold specs/<slug>/")
     p.add_argument("slug")
     p.add_argument("--title", default="")
@@ -232,6 +237,18 @@ def main(argv: Optional[List[str]] = None) -> int:
             for violation in measured.violations:
                 print("over budget: " + violation)
             return EXIT_FAILURE if measured.violations else EXIT_SUCCESS
+        if args.command == "guidance":
+            from dah.guidance import resolve
+            try:
+                chosen = resolve(config, args.model, args.phase)
+            except ValueError as error:
+                print(f"dah: {error}", file=sys.stderr)
+                return EXIT_ERROR
+            if args.format == "json":
+                print(json.dumps({"mode": chosen.mode, "reason": chosen.reason, "model": chosen.model}))
+            else:
+                print(f"guidance: {chosen.mode} ({chosen.reason})")
+            return EXIT_SUCCESS
         if args.command == "new":
             from dah.tools import new_spec
             with_docs = [d.strip() for d in args.with_docs.split(",") if d.strip()]

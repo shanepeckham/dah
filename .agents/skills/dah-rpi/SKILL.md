@@ -10,19 +10,20 @@ Goal: each planned acceptance criterion proven by recorded evidence; files, not 
 ## Start or resume
 1. Open `specs/<slug>/state.json` and read `phase`, `mode`, `next`, `blockers`.
 2. Modes: `manual` (default; finish a phase, summarize, wait for "next"), `auto` (continue through review; stop only for a blocker, a failed gate, a destructive or external action, or human approval), `plan-only` (research and plan, then stop). A request for one phase runs only that phase.
+3. Guidance: at the start of each phase, run `python3 -m dah guidance --model <host model ID> --phase <phase>` (omit `--model` when the host does not report its model; never guess it) and record the result as `guidance` in `state.json`. Implement and Review default to `full`.
 
 ## Phases
-| Phase | Load | Writes | Exit gate |
+| Phase | Load (`full` only) | Writes | Exit gate |
 |---|---|---|---|
 | Research | `references/research.md` | `research.md` (`F-###`) | Questions answered or blockers listed |
 | Plan | `references/plan.md` | `plan.md` (`T-###`) | Every FR/US/NFR planned or deferred; one critique pass |
 | Implement | `references/implement.md` | code, tests, `log.md` | Each task tested, ticked, and committed with `Refs:` |
 | Review | `references/review.md` | `review.md` (`RV-###`) | Verdict recorded; `python3 -m dah check --strict` passes |
 
-Templates live in `assets/`. Load one phase reference at a time.
+Templates live in `assets/` and apply in both modes. With `full` guidance, load one phase reference at a time. With `lean`, skip the phase references: the Writes and Exit gate columns, the templates, and the rest of this file are the contract, and you choose the method.
 
 ## State discipline
-- Update `state.json` (`phase`, `mode`, `next`, `updated`, short `decisions`, `blockers`, `follow_ups` with IDs) at each phase or mode change; commit it and the spec's changed files when the phase ends.
+- Update `state.json` (`phase`, `mode`, `guidance`, `next`, `updated`, short `decisions`, `blockers`, `follow_ups` with IDs) at each phase or mode change; commit it and the spec's changed files when the phase ends.
 - Record decisions as `DEC-###` in the phase document, naming who decided.
 - When context gets heavy, update the files, compact, and resume from `state.json`.
 
@@ -37,4 +38,4 @@ Templates live in `assets/`. Load one phase reference at a time.
 - Stop and record a blocker with the smallest action that clears it when a decision or evidence is missing, or a loop makes no progress on the same finding.
 
 ## Reply
-`RPI <slug> · <phase> · <status>`, then the AGENTS.md reply.
+`RPI <slug> · <phase> · <guidance> · <status>`, then the AGENTS.md reply.

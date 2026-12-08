@@ -33,6 +33,15 @@ Phases in `state.json`: `discover` → `define` → `specify` → `research` →
 - `plan-only`: research and plan, then stop for the team.
 - Quick lane: a one-sentence change with no new requirement skips research and plan. Outside a spec it needs no spec; inside one (such as a review follow-up) it adds one task to `plan.md` and goes straight to implementation. It still needs a test and a reviewed commit.
 
+## Guidance: full or lean
+
+Strong models do better when told what to deliver and when they are done; weaker models need the step-by-step procedure ([FreeHand](https://github.com/microsoft/FreeHand)). The `dah-rpi` and `dah-workshop-questions` skills therefore run `python3 -m dah guidance --model <host model ID>` first:
+
+- `full` loads the procedure references (RPI phase references; workshop `procedure.md` and `lenses.md`).
+- `lean` loads only the goal, output contract, and done criteria in `SKILL.md` and its templates.
+
+Safety, state, traceability, and done rules are identical in both modes. `guidance` in `dah.json` sets `mode` (`auto`, `full`, or `lean`), the `default` for unknown models, `lean_models` / `full_models` glob patterns (case-insensitive), and `full_phases`: RPI phases that always use `full` under `auto` (implement and review by default). The model ID comes from `--model` or `DAH_MODEL`; agents never guess it. The shipped settings come from a small DAH benchmark (one run per model, mode, and stage): at workshop questions, research, and planning, lean beat full for GPT Sol and roughly tied for Claude Opus; at implement and review, full procedure produced fewer bugs and stronger reviews. Retune them with more benchmark runs.
+
 ## Team flow
 
 1. Branch per spec or task (`<slug>/<topic>`).

@@ -284,3 +284,50 @@ class InstallTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GuidanceTests(unittest.TestCase):
+    def setUp(self):
+        from dah.guidance import resolve
+        self.resolve = resolve
+        self.config = load_config(REPO)
+
+    def test_auto_picks_mode_from_model_patterns(self):
+        self.assertEqual(self.resolve(self.config, "Claude-Opus-5.5").mode, "lean")
+        self.assertEqual(self.resolve(self.config, "gpt-6.2-astra").mode, "lean")
+        self.assertEqual(self.resolve(self.config, "claude-sonnet-5.5").mode, "full")
+        self.assertEqual(self.resolve(self.config, "gpt-6.2-sol").mode, "lean")
+        self.assertEqual(self.resolve(self.config, "claude-haiku-5.5").mode, "full")
+
+    def test_full_phases_override_model_under_auto(self):
+        self.assertEqual(self.resolve(self.config, "gpt-6.2-sol", "Implement").mode, "full")
+        self.assertEqual(self.resolve(self.config, "claude-opus-5.5", "review").mode, "full")
+        self.assertEqual(self.resolve(self.config, "claude-opus-5.5", "plan").mode, "lean")
+        config = {"guidance": {**self.config["guidance"], "mode": "lean"}}
+        self.assertEqual(self.resolve(config, "gpt-6.2-sol", "review").mode, "lean")
+
+    def test_unknown_or_missing_model_uses_default(self):
+        old = os.environ.pop("DAH_MODEL", None)
+        try:
+            self.assertEqual(self.resolve(self.config, "mystery-1").mode, "full")
+            self.assertEqual(self.resolve(self.config, None).mode, "full")
+            os.environ["DAH_MODEL"] = "claude-opus-5.5"
+            self.assertEqual(self.resolve(self.config, None).mode, "lean")
+        finally:
+            os.environ.pop("DAH_MODEL", None)
+            if old is not None:
+                os.environ["DAH_MODEL"] = old
+
+    def test_explicit_mode_overrides_model(self):
+        config = {"guidance": {**self.config["guidance"], "mode": "full"}}
+        self.assertEqual(self.resolve(config, "claude-opus-5.5").mode, "full")
+
+    def test_invalid_mode_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.resolve({"guidance": {"mode": "terse"}}, "x")
+
+    def test_cli_reports_mode_as_json(self):
+        out = run(["python3", "-m", "dah", "guidance", "--model", "claude-opus-5.5", "--format", "json"], REPO)
+        self.assertEqual(json.loads(out)["mode"], "lean")
+        out = run(["python3", "-m", "dah", "guidance", "--model", "claude-opus-5.5", "--phase", "review", "--format", "json"], REPO)
+        self.assertEqual(json.loads(out)["mode"], "full")

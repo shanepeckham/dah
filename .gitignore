@@ -3,3 +3,7 @@ specs/**/.eval/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Local customer material and agent working notes
+data/
+.copilot-tracking/
