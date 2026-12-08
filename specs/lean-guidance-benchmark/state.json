@@ -6,13 +6,13 @@
   "owner": "",
   "created": "2026-12-07",
   "updated": "2026-12-07",
-  "next": "Resolve RV-001 by rerunning with verified same-model binding or recording an approved non-comparable benchmark scope",
+  "next": "Resolve RV-005 by obtaining a bound executor, independent grader, and evidence-writing capability, then run the complete behavior assessment on the current candidate; then address RV-003 and RV-004",
   "decisions": [],
   "blockers": [
-    "RV-001: no-DAH model binding is unavailable, so the planned same-model comparison is unverified."
+    "RV-003: behavior test 04 remains Partial and independently graded Blocked because its synthetic fixture lacks a named measurement source and question owner.",
+    "RV-004: T-002 and T-003 are marked done but have no traceable commits; the latest trace reports 1/3 completed tasks committed.",
+    "RV-005: run 11 was blocked before target execution and independent grading; rerun when bound executor/model selection, independent grading, and evidence-writing support are available."
   ],
-  "follow_ups": [
-    "T-002"
-  ],
+  "follow_ups": ["T-004", "RV-005", "RV-003", "RV-004"],
   "dt": null
 }

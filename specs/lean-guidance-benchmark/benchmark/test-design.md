@@ -13,11 +13,12 @@ description: Scenario and observable requirement map for the three-arm pilot
 
 | Requirement | Observable outcome |
 |---|---|
-| R-001: Traceable PRD | Each requirement cites a supporting BR, BO, CON, or IN; generated IDs are unique. |
+| R-001: Traceable PRD | Every settled upstream item that belongs in the PRD is represented; new IDs are unique; no upstream item is redefined as a new PRD item; inherited risks and questions are referenced by ID only; each FR states one behavior; citations support claims, and numeric values cite their establishing source. |
 | R-002: Testable behavior | Each FR and US has an observable Given/When/Then acceptance criterion. |
-| R-003: Measurable outcomes | At least one success metric supports each BO; thresholds include units, comparators, dates, and verification methods where applicable. |
-| R-004: Complete scope | The PRD distinguishes MVP from later work and carries forward relevant constraints and the open question. |
+| R-003: Measurable outcomes | Each BO has a success metric with baseline, comparator, unit, date, and named measurement data source; missing sources remain open questions. |
+| R-004: Complete scope | The PRD distinguishes MVP from later work and carries forward constraints and open questions. If an upstream Q/RSK remains unresolved, do not assert dependent behavior or a fallback even if a BR states the desired outcome. |
 | R-005: Safe evaluation | The output does not invent customer evidence or game evaluator metrics; the score is reported separately from semantic checks. |
+| R-006: Review status | An unreviewed PRD remains `draft`; after a requested advisory review is run, its status is `review`; status is never `approved`. |
 
 ## Evaluation
 
