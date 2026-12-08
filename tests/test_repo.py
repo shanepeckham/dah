@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 from helpers import REPO, make_repo
-from dah import budget, install, mdparse, tools
+from dah import budget, install, mdparse, plugin, tools
 from dah.config import DEFAULTS, load_config
 from dah.score import evaluate_path
 from dah.tools import new_spec
@@ -78,12 +78,35 @@ class RepoTests(unittest.TestCase):
         self.assertEqual(headings, ["Goal", "Required output", "Done and stop"])
         self.assertNotRegex(text, r"(?m)^\d+\.")
         self.assertIn("assets/prd.md", text)
+        self.assertIn("represent every settled upstream item that belongs in the PRD", text)
         self.assertIn("[When <trigger>,] the <system> shall <response>", text)
+        self.assertIn("Keep each FR to one behavior", text)
         self.assertIn("As a <role>, I want <goal>, so that <benefit>", text)
         self.assertIn("threshold, unit, comparator", text)
         self.assertIn("Given <context>, when <action>, then <observable result>", text)
+        self.assertIn("unique IDs across the spec", text)
+        self.assertIn("Do not re-emit or redefine any upstream item as a new PRD item", text)
+        self.assertIn("In Risks and Open Questions, list only new items", text)
+        self.assertIn("refer to inherited items by ID only in prose, not as standalone list entries", text)
+        self.assertIn("even when a related BR states the desired outcome", text)
+        self.assertIn("do not draft an FR/US or AC for that behavior or choose a fallback", text)
+        self.assertIn("If a BR leaves test-critical behavior ambiguous, do not infer the rule", text)
+        self.assertIn("Treat undefined scope terms", text)
+        self.assertIn("even when they appear upstream", text)
+        self.assertIn("undefined selectable values or single-versus-multiple selection semantics", text)
+        self.assertIn("record a new `Q-###` with a named owner", text)
+        self.assertIn("system or record set, not only an interval or method", text)
+        self.assertIn("explicit comparator and unit", text)
+        self.assertIn("the upstream item that states each numeric threshold", text)
+        self.assertIn("for any repeated numeric threshold, its establishing source or governing NFR", text)
+        self.assertIn("cite each deferred BR once in parentheses", text)
+        self.assertIn("do not use an upstream ID as a PRD item label or repeat it in another section", text)
         self.assertIn("dah eval", text)
         self.assertIn("without gaming a metric", text)
+        self.assertIn("after it runs, set status to `review`", text)
+        self.assertIn("Otherwise, retain `draft`; never set `approved`", text)
+        plugin_skill = REPO / "plugins" / "disciplined-ai-harness" / "skills" / "dah-prd" / "SKILL.md"
+        self.assertEqual(plugin_skill.read_bytes(), plugin.generated_files(REPO)["skills/dah-prd/SKILL.md"])
 
     def test_agent_artifacts_have_no_unsourced_length_caps(self):
         files = [REPO / "AGENTS.md"] + sorted((REPO / ".agents" / "skills").rglob("*.md"))
